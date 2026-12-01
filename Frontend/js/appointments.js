@@ -2,7 +2,7 @@
 * Medical Management System 
 *  
 * Fetch API Integration Appointment Operation
-* Frontend/js/appointments.js
+* File: Frontend/js/appointments.js
 *
 * REST API endpoints:
 * GET /appointments/list.php 
