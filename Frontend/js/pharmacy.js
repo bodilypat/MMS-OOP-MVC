@@ -1,3 +1,19 @@
+/*
+** Frontend/js/pharmacy.js 
+** Medical Management System
+**
+** Pharmacy operations and UI handling.
+**
+** API endpoints:
+** GET /pharmacy/list.php
+** GET /pharmacy/get.php?id=?
+** POST /pharmacy/create.php
+** POST /pharmacy/update.php 
+** POST /pharmacy/delete.php 
+** POST /pharmacy/dispense.php 
+** POST /pharmacy/return.php
+ */
+
 (function (window) {
     'use strict';
 
@@ -115,7 +131,7 @@
             .replace(/\b\w/g, char => char.toUpperCase());
     }
 
-    function formData(value) {
+    function formatDate(value) {
         if (!value) {
             return '-';
         }
@@ -567,7 +583,7 @@
     }
 
     /* Pagination */
-    function getToPage(page) {
+    function goToPage(page) {
         const totalPages = Math.max(
             1,
             Math.ceil(state.total / state.perPage)
@@ -575,7 +591,7 @@
 
         const targetPage = Math.max(
             1, 
-            Math.min(Number(page) | 1, totalPages)
+            Math.min(Number(page) || 1, totalPages)
         );
 
         state.currentPage = targetPage;
