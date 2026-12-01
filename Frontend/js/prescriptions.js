@@ -1,10 +1,9 @@
 /** 
-* Frontend/js/prescriptions.js 
-* Medical Management System
-
-* prescriptions CRUD operations and UI handling 
-
-* Expected API endpoints:
+* MEDICAL MANAGEMENT SYSTEM
+* Fetch API integration prescription operations
+* File: Frontend/js/prescriptions.js 
+*
+* REST API endpoints:
 * GET /prescriptions/list.php
 * GET /prescriptions/get.php?id=?
 * POST /prescriptions/create.php 
@@ -20,7 +19,7 @@
 
     if (!API) {
         console.error(
-            'API modlue is not loaded. Load api.js before prescriptions.js'
+            'API module is not loaded. Load api.js before prescriptions.js'
         );
         return;
     }
@@ -68,7 +67,7 @@
             .replace(/'/g, '&#039;');
     }
 
-    function getElement(selctor) {
+    function getElement(selector) {
         return document.querySeelctor(selector);
     }
 
