@@ -1,19 +1,19 @@
 /* 
-** Frontend/js/billing.js 
-** Medical Management System 
-**
-** Billing / invoice operation and UI handling.
-**
-** API endpoints:
-** GET /billing/list.php
-** GET /billing/get.php?id=?
-** POST /billing/create.php
-** POST /billing/update.php
-** POST /billing/delete.php
-** POST /billing/issue.php 
-** POST /billing/pay.php 
-** POST /billing/void.php
-** POST /billing/refund.php
+* MEDICAL MANAGEMENT SYSTEM 
+*
+* Fetch API Integration billing operations
+* File: Frontend/js/billing.js 
+* 
+* REST API endpoints:
+* GET /billing/list.php
+* GET /billing/get.php?id=?
+* POST /billing/create.php
+* POST /billing/update.php
+* POST /billing/delete.php
+* POST /billing/issue.php 
+* POST /billing/pay.php 
+* POST /billing/void.php
+* POST /billing/refund.php
 */
 
 (function () {
