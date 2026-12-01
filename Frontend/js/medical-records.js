@@ -148,7 +148,7 @@
         }
 
         return date.toLocaleDateString(undefined, {
-            year, 'numeric',
+            year: 'numeric',
             month: 'short',
             day: 'numeric'
         });
