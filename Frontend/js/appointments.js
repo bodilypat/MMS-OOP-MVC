@@ -1,10 +1,10 @@
 /**
 * Medical Management System 
 *  
+* Fetch API Integration Appointment Operation
 * Frontend/js/appointments.js
-* Appointment CRUD operations and UI handling.
 *
-* Expected API endpoints:
+* REST API endpoints:
 * GET /appointments/list.php 
 * GET /appointments/get.php?id=?
 * POST /appointments/create.php 
