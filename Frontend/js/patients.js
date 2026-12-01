@@ -1,8 +1,8 @@
 /**
- * Medical Management System
- * Frontend/js/patients.js
+ * MEDICAL MANAGEMENT SYSTEM
+ * File :Frontend/js/patients.js
  *
- * Patient operations:
+ * Fetch API Integration Patient operations:
  * - Load patients
  * - Search patients
  * - Filter patients
@@ -39,11 +39,7 @@ const Patients = (() => {
         delete: '/patients/delete.php'
     };
 
-
-    /* ============================================================
-       LIST PATIENTS
-       ============================================================ */
-
+    // LIST PATIENTS
     async function list(options = {}) {
 
         const params = {
@@ -135,11 +131,7 @@ const Patients = (() => {
         }
     }
 
-
-    /* ============================================================
-       GET PATIENT
-       ============================================================ */
-
+    //   GET PATIENT
     async function get(id) {
 
         if (!id) {
@@ -179,11 +171,7 @@ const Patients = (() => {
         }
     }
 
-
-    /* ============================================================
-       CREATE PATIENT
-       ============================================================ */
-
+    // CREATE PATIENT
     async function create(patientData) {
 
         validatePatient(patientData);
@@ -226,11 +214,7 @@ const Patients = (() => {
         }
     }
 
-
-    /* ============================================================
-       UPDATE PATIENT
-       ============================================================ */
-
+    // UPDATE PATIENT
     async function update(id, patientData) {
 
         if (!id) {
@@ -282,11 +266,7 @@ const Patients = (() => {
         }
     }
 
-
-    /* ============================================================
-       DELETE PATIENT
-       ============================================================ */
-
+    // DELETE PATIENT
     async function remove(id) {
 
         if (!id) {
@@ -325,11 +305,7 @@ const Patients = (() => {
         }
     }
 
-
-    /* ============================================================
-       SEARCH
-       ============================================================ */
-
+    // SEARCH
     async function search(term) {
 
         state.search =
@@ -342,11 +318,7 @@ const Patients = (() => {
         return await list();
     }
 
-
-    /* ============================================================
-       FILTER
-       ============================================================ */
-
+    // FILTER
     async function filter(filters = {}) {
 
         state.status =
@@ -363,11 +335,7 @@ const Patients = (() => {
         return await list();
     }
 
-
-    /* ============================================================
-       PAGINATION
-       ============================================================ */
-
+    // PAGINATION
     async function goToPage(page) {
 
         page = Number(page);
@@ -410,11 +378,7 @@ const Patients = (() => {
         );
     }
 
-
-    /* ============================================================
-       VALIDATION
-       ============================================================ */
-
+    // VALIDATION
     function validatePatient(patient) {
 
         if (!patient || typeof patient !== 'object') {
@@ -464,11 +428,7 @@ const Patients = (() => {
         return true;
     }
 
-
-    /* ============================================================
-       NORMALIZE PATIENT DATA
-       ============================================================ */
-
+    // NORMALIZE PATIENT DATA
     function normalizePatientData(patient) {
 
         return {
@@ -549,11 +509,7 @@ const Patients = (() => {
         };
     }
 
-
-    /* ============================================================
-       FORM → OBJECT
-       ============================================================ */
-
+    // FORM → OBJECT
     function formToObject(form) {
 
         if (!form) {
@@ -579,11 +535,7 @@ const Patients = (() => {
         return data;
     }
 
-
-    /* ============================================================
-       CREATE FORM
-       ============================================================ */
-
+    // CREATE FORM
     async function submitCreateForm(form) {
 
         const patient =
@@ -604,11 +556,7 @@ const Patients = (() => {
         return result;
     }
 
-
-    /* ============================================================
-       UPDATE FORM
-       ============================================================ */
-
+    // UPDATE FORM
     async function submitUpdateForm(
         form,
         patientId
@@ -633,11 +581,7 @@ const Patients = (() => {
         return result;
     }
 
-
-    /* ============================================================
-       DELETE WITH CONFIRMATION
-       ============================================================ */
-
+    // DELETE WITH CONFIRMATION
     async function deleteWithConfirmation(id) {
 
         if (!id) {
@@ -669,11 +613,7 @@ const Patients = (() => {
         return result;
     }
 
-
-    /* ============================================================
-       REFRESH LIST
-       ============================================================ */
-
+    // REFRESH LIST
     async function refreshList() {
 
         const result =
@@ -692,11 +632,7 @@ const Patients = (() => {
         return result;
     }
 
-
-    /* ============================================================
-       RENDER TABLE
-       ============================================================ */
-
+    // RENDER TABLE
     function renderPatientTable(
         patients,
         selector = '#patientsTableBody'
@@ -834,11 +770,7 @@ const Patients = (() => {
         });
     }
 
-
-    /* ============================================================
-       RENDER PAGINATION
-       ============================================================ */
-
+    //  RENDER PAGINATION
     function renderPagination(
         total,
         page,
@@ -924,11 +856,7 @@ const Patients = (() => {
         container.appendChild(next);
     }
 
-
-    /* ============================================================
-       SHOW PATIENT DETAILS
-       ============================================================ */
-
+    // SHOW PATIENT DETAILS
     async function showDetails(
         id,
         containerSelector = '#patientDetails'
@@ -1051,11 +979,7 @@ const Patients = (() => {
         return patient;
     }
 
-
-    /* ============================================================
-       INITIALIZE PATIENT PAGE
-       ============================================================ */
-
+    // INITIALIZE PATIENT PAGE
     async function init() {
 
         if (typeof API === 'undefined') {
@@ -1092,11 +1016,7 @@ const Patients = (() => {
         }
     }
 
-
-    /* ============================================================
-       SEARCH EVENTS
-       ============================================================ */
-
+    // SEARCH EVENTS
     function setupSearch() {
 
         const input =
@@ -1124,11 +1044,7 @@ const Patients = (() => {
         );
     }
 
-
-    /* ============================================================
-       FILTER EVENTS
-       ============================================================ */
-
+    // FILTER EVENTS
     function setupFilters() {
 
         const status =
@@ -1181,11 +1097,7 @@ const Patients = (() => {
             });
     }
 
-
-    /* ============================================================
-       PATIENT ACTION BUTTONS
-       ============================================================ */
-
+    // PATIENT ACTION BUTTONS
     function setupPatientActions() {
 
         document.addEventListener(
@@ -1252,11 +1164,7 @@ const Patients = (() => {
         );
     }
 
-
-    /* ============================================================
-       LOAD PATIENT INTO EDIT FORM
-       ============================================================ */
-
+    // LOAD PATIENT INTO EDIT FORM
     async function loadPatientIntoForm(id) {
 
         const patient =
@@ -1305,11 +1213,7 @@ const Patients = (() => {
         return patient;
     }
 
-
-    /* ============================================================
-       PATIENT FORMS
-       ============================================================ */
-
+    // PATIENT FORMS
     function setupPatientForms() {
 
         const forms =
@@ -1388,11 +1292,7 @@ const Patients = (() => {
         });
     }
 
-
-    /* ============================================================
-       UTILITY FUNCTIONS
-       ============================================================ */
-
+    // UTILITY FUNCTIONS
     function clean(value) {
 
         if (
@@ -1507,11 +1407,7 @@ const Patients = (() => {
         }, 5000);
     }
 
-
-    /* ============================================================
-       PUBLIC API
-       ============================================================ */
-
+    // PUBLIC API
     return {
 
         state,
@@ -1552,11 +1448,7 @@ const Patients = (() => {
  */
 window.Patients = Patients;
 
-
-/* ================================================================
-   AUTO INITIALIZATION
-   ================================================================ */
-
+// AUTO INITIALIZATION
 document.addEventListener(
     'DOMContentLoaded',
     () => {
@@ -1578,25 +1470,3 @@ document.addEventListener(
     }
 );
 
-patients.html
-     │
-     ▼
-patients.js
-     │
-     ▼
-api.js
-     │
-     ├── GET  patients/list.php
-     ├── GET  patients/get.php
-     ├── POST patients/create.php
-     ├── POST patients/update.php
-     └── POST patients/delete.php
-              │
-              ▼
-       PatientController
-              │
-              ▼
-          Patient.php
-              │
-              ▼
-           MySQL
