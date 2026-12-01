@@ -1,8 +1,10 @@
 /**
-* Frontend/js/medical-records.js
-* Medical-record CRUD operations and UI handling.
+* MEDICAL MANAGEMENT SYSTEM
+* Fetch API integration medical-record operations 
+* 
+* File: Frontend/js/medical-records.js
 *
-* Expected API endpoints:
+* REST API endpoints:
 * GET /medical-records/list.php 
 * GET /medical-records/get.php?id=?
 * POST /medical-records/create.php 
@@ -61,7 +63,7 @@
             .replace(/</g,'&lt;')
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+            .replace(/'/g, '&#039;')
     }
 
     function getElement(selector) {
