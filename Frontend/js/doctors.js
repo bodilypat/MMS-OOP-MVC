@@ -1,8 +1,8 @@
 /* 
-* Medical Management System
-* frontend/js/doctors.js 
+* MEDICAL MANAGEMENT SYSTEM
+* File: frontend/js/doctors.js 
 *
-* Doctor operations:
+* API Integration Doctor operations:
 * - Load doctors 
 * - Search doctors 
 * - Filter doctors 
@@ -1338,10 +1338,9 @@ document.addEventListener(
     'DOMContentLoaded',
     () => {
 
-        if (document.querySelector('#doctorTableBodyy') || document.querySelector('#doctorForm')) {
+        if (document.querySelector('#doctorTableBody') || document.querySelector('#doctorForm')) {
             
             Doctors.init();
         }
     }
 );
-
