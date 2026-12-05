@@ -933,7 +933,7 @@
         if (!ORDER_STATUSES.includes(status)) {
             return { 
                 valid: false,
-                message: "Select a valid order status.";
+                message: "Select a valid order status."
             };
         }
 
@@ -1166,10 +1166,137 @@
             unwrapData(response);
             setStatus(
                 $("labResultFormStatus"),
-                response.message || "Laboratory result saved successfully."
-            )
+                response.message || "Laboratory result saved successfully.",
+                "success"
+            );
 
+            closeResultForm();
+
+            await Promise.cell([
+                loadResults(),
+                loadOrders(),
+                loadSummary()
+            ]);
+        } catch (error) {
+            setStatus(
+                $("labResultFormStatus"),
+                error.message || "Unable to save laboratory result",
+                "error"
+            );
+
+            notify(
+                error.message || "Unable to save laboratory result.",
+                "error"
+            );
+        } finally {
+            state.savingResult = false;
+
+            if (button) {
+                button.disabled = false;
+                button.textContent = "Save Result";
+            }
+
+            if (cancelButton) cancelButton.disabled = false;
         }
     }
-})
+
+    function resetFilters() {
+        $("labSearchForm")?.reset();
+        state.page = 1;
+        readFilters();
+        loadOrders();
+    } 
+
+    function changePage(direction) {
+        if (state.loadingOrders) return;
+
+        const nextPage = state.page + direction;
+        if (nextPage < 1 || nextPage > state.totalPages) return;
+
+        state.page = nextPage;
+        loadOrders();
+    }
+
+    function bindEvents() {
+        $("labSearchForm")?.addEventListener("submit", (event) => {
+            event.preventDefault();
+            state.page = 1;
+            loadOrders();
+        });
+
+        $("clearLabFilters")?.addEventListener("click", resetFilters);
+        $("refreshLaboratory")?.addEventListener("click", () => {
+            loadOrders();
+            loadSummary();
+        });
+
+        $("refreshLabResult")?.addEventListener("click", loadResult);
+        $("labPreviousPage")?.addEventListener("click", () => {
+            changePage(-1);
+        });
+
+        $("labNexPage")?.addEventListener("click", () => {
+            changePage(1);
+        });
+
+        $("showOrderForm")?.addEventListener("click", () => {
+            openOrderForm();
+        });
+
+        $("cancelLabOrderForm")?.addEventListener("click", closeOrderForm);
+        $("labOrderForm")?.addEventListener("submit", submitOrder);
+
+        $("cancelLabResultForm")?.addEventListener("click", closeResultForm);
+        $("laboratoryLogout")?.addEventListener("click", async () => {
+            if (window.Auth && typeof window.Auth.logout ==- "function") {
+                await window.Auth.logout();
+                return;
+            }
+
+            if (window.App && typeof window.App.logout === "function"){
+                await window.App.logout();
+                return;
+            }
+
+            notify (
+                "Connect this button to your shared authentication logout handler.",
+                "error"
+            );
+        });
+    }
+
+    async function init() {
+        bindEvents();
+
+        if (window.App && typeof window.App.init === "function") {
+            window.App.init();
+        }
+
+        const loading = await Promise.allSettled([
+            loadPatient(),
+            loadDoctors(),
+            loadOrders(),
+            loadSummary(),
+            loadResults()
+        ]);
+
+        const failures = loading.filter(
+            (result) => result.status === "rejected"
+        );
+
+        if (failures.length) {
+            setStatus(
+                $("laboratoryPageStatus"),
+                "Some laboratory data could not be loaded. check the API endpoints and permissions.",
+                "error"
+            );
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init, {once: true});
+    } else {
+        init();
+    }
+})();
 
