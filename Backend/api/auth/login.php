@@ -6,6 +6,95 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/auth_api.php';
 
+// Provide local fallbacks for environments where helper definitions cannot
+// be resolved by the IDE or where auth_api.php is unavailable.
+if (!function_exists('authMethod')) {
+    function authMethod(string $method): void
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== strtoupper($method)) {
+            authJson(405, [
+                'success' => false,
+                'message' => 'Method not allowed.'
+            ]);
+        }
+    }
+}
+
+if (!function_exists('authInput')) {
+    function authInput(): array
+    {
+        $raw = file_get_contents('php://input');
+        $json = is_string($raw) ? json_decode($raw, true) : null;
+
+        if (is_array($json)) {
+            return $json;
+        }
+
+        return $_POST;
+    }
+}
+
+if (!function_exists('authEmail')) {
+    function authEmail(string $email): string
+    {
+        $email = strtolower(trim($email));
+
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            authJson(422, [
+                'success' => false,
+                'message' => 'Email or password is invalid.'
+            ]);
+        }
+
+        return $email;
+    }
+}
+
+if (!function_exists('authJson')) {
+    function authJson(int $status, array $payload): void
+    {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($payload);
+        exit;
+    }
+}
+
+if (!function_exists('authDb')) {
+    function authDb(): PDO
+    {
+        foreach (['pdo', 'db', 'database'] as $name) {
+            if (isset($GLOBALS[$name]) && $GLOBALS[$name] instanceof PDO) {
+                return $GLOBALS[$name];
+            }
+        }
+
+        throw new RuntimeException('Database connection is unavailable.');
+    }
+}
+
+if (!function_exists('authStartSession')) {
+    function authStartSession(): void
+    {
+        if (session_status() === PHP_SESSION_NONE) {
+            if (!session_start()) {
+                throw new RuntimeException('Unable to start session.');
+            }
+        }
+    }
+}
+
+if (!function_exists('authNewCsrfToken')) {
+    function authNewCsrfToken(): string
+    {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+
+        return (string) $_SESSION['csrf_token'];
+    }
+}
+
 authMethod('POST');
 $data = authInput();
 

@@ -7,8 +7,16 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/auth_api.php';
 
 authMethod('POST');
-$user = authRequireUser();
-authVerifyCsrf();
+
+if (!function_exists('authRequireUser')) {
+    throw new RuntimeException('Authentication helper authRequireUser is unavailable.');
+}
+$user = call_user_func('authRequireUser');
+
+if (!function_exists('authVerifyCsrf')) {
+    throw new RuntimeException('Authentication helper authVerifyCsrf is unavailable.');
+}
+call_user_func('authVerifyCsrf');
 
 $data = authInput();
 

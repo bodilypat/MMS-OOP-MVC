@@ -8,6 +8,26 @@ require_once __DIR__ . '/../../helpers/auth_api.php';
 
 authMethod('GET');
 
+if (!function_exists('authRequireUser')) {
+    function authRequireUser(): array
+    {
+        if (session_status() !== PHP_SESSION_ACTIVE) {
+            session_start();
+        }
+
+        $user = $_SESSION['user'] ?? null;
+        if (!is_array($user) || !isset($user['id'], $user['full_name'], $user['email'], $user['role'])) {
+            authJson(401, [
+                'success' => false,
+                'message' => 'Authentication required.'
+            ]);
+            throw new RuntimeException('Authentication required.');
+        }
+
+        return $user;
+    }
+}
+
 try {
     $user = authRequireUser();
 

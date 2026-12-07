@@ -7,8 +7,16 @@ require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/auth_api.php';
 
 authMethod('POST');
-$admin = authRequireRole(['admin']);
-authVerifyCsrf();
+if (!function_exists('authRequireRole') || !function_exists('authVerifyCsrf')) {
+    error_log('Auth registration configuration error: required authorization helpers are unavailable.');
+    authJson(500, [
+        'success' => false,
+        'message' => 'Unable to process this request at this time.'
+    ]);
+}
+
+$admin = call_user_func('authRequireRole', ['admin']);
+call_user_func('authVerifyCsrf');
 
 $data = authInput();
 

@@ -7,7 +7,16 @@ require_once __DIR__ . '/../../helpers/auth_api.php';
 
 authMethod('POST');
 authRequireUser();
-authVerifyCsrf();
+
+$csrfToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($_POST['csrf_token'] ?? '');
+if (!is_string($csrfToken) || $csrfToken === '' ||
+    !isset($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token']) ||
+    !hash_equals($_SESSION['csrf_token'], $csrfToken)) {
+    authJson(403, [
+        'success' => false,
+        'message' => 'Invalid CSRF token.'
+    ]);
+}
 
 $_SESSION = [];
 
