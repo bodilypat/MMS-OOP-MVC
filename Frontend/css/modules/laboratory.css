@@ -1,0 +1,96 @@
+/* Frontend/CSS/modules/laboratory.css */
+.laboratory {
+	--laboratory-bg: #f5f7fb;
+	--laboratory-surface: #fff;
+	--laboratory-text: #1f2937;
+	--laboratory-muted: #667085;
+	--laboratory-border: #e4e7ec;
+	--laboratory-accent: #6254d9;
+
+	min-height: 100%;
+	padding: clamp(1.25rem, 4vw, 3rem);
+	color: var(--laboratory-text);
+	background: var(--laboratory-bg);
+}
+
+.laboratory__header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.laboratory__title {
+	margin: 0;
+	font-size: clamp(1.75rem, 4vw, 2.5rem);
+	line-height: 1.15;
+	letter-spacing: -0.035em;
+}
+
+.laboratory__description {
+	max-width: 42rem;
+	margin: 0.5rem 0 0;
+	color: var(--laboratory-muted);
+	line-height: 1.6;
+}
+
+.laboratory__grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: 1rem;
+}
+
+.laboratory__card {
+	min-width: 0;
+	padding: 1.25rem;
+	border: 1px solid var(--laboratory-border);
+	border-radius: 0.875rem;
+	background: var(--laboratory-surface);
+	box-shadow: 0 1px 2px rgb(16 24 40 / 5%);
+}
+
+.laboratory__card-title {
+	margin: 0 0 0.5rem;
+	font-size: 1.125rem;
+	line-height: 1.4;
+}
+
+.laboratory__card-content {
+	color: var(--laboratory-muted);
+	line-height: 1.55;
+}
+
+.laboratory__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+
+.laboratory__button {
+	display: inline-flex;
+	min-height: 2.5rem;
+	align-items: center;
+	justify-content: center;
+	padding: 0.625rem 1rem;
+	border: 1px solid var(--laboratory-accent);
+	border-radius: 0.625rem;
+	color: #fff;
+	background: var(--laboratory-accent);
+	font: inherit;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.laboratory__button:hover {
+	background: #5042c3;
+}
+
+.laboratory__button:focus-visible {
+	outline: 3px solid rgb(98 84 217 / 30%);
+	outline-offset: 2px;
+}

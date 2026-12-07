@@ -1,0 +1,44 @@
+/* Frontend/css/modules/reports.css */
+
+.reportContainer {
+	background: #fff;
+	border-radius: 8px;
+	box-shadow: 0 2px 8px rgba(0,0,0,0.07);
+	padding: 24px;
+	margin: 24px 0;
+}
+
+.reportHeader {
+	font-size: 1.5rem;
+	font-weight: 600;
+	margin-bottom: 16px;
+	color: #222;
+}
+
+.reportTable {
+	width: 100%;
+	border-collapse: collapse;
+	margin-bottom: 16px;
+}
+
+.reportTable th, .reportTable td {
+	border: 1px solid #e0e0e0;
+	padding: 12px 8px;
+	text-align: left;
+}
+
+.reportTable th {
+	background: #f5f5f5;
+	font-weight: 500;
+}
+
+.reportRowHighlight {
+	background: #f0f8ff;
+}
+
+.reportFooter {
+	margin-top: 20px;
+	font-size: 0.95rem;
+	color: #666;
+	text-align: right;
+}

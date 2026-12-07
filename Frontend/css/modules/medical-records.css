@@ -1,0 +1,180 @@
+/* Medical records module */
+.medical-records {
+  --medical-records-border: #dfe5ec;
+  --medical-records-muted: #64748b;
+  --medical-records-primary: #2563eb;
+  --medical-records-danger: #dc2626;
+  --medical-records-success: #15803d;
+  width: 100%;
+}
+
+.medical-records__header,
+.medical-records__toolbar,
+.medical-records__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.medical-records__title {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.medical-records__toolbar {
+  margin-block: 1rem;
+}
+
+.medical-records__search {
+  min-width: 14rem;
+  max-width: 24rem;
+  flex: 1;
+}
+
+.medical-records__list,
+.medical-records__details,
+.medical-records__timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medical-records__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.medical-records__table th,
+.medical-records__table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--medical-records-border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.medical-records__table th {
+  color: var(--medical-records-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.medical-records__row {
+  cursor: pointer;
+}
+
+.medical-records__row:hover,
+.medical-records__row--selected {
+  background: #f8fafc;
+}
+
+.medical-records__card {
+  border: 1px solid var(--medical-records-border);
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.medical-records__card-header,
+.medical-records__card-body,
+.medical-records__card-footer {
+  padding: 1rem;
+}
+
+.medical-records__card-header,
+.medical-records__card-footer {
+  border-color: var(--medical-records-border);
+  border-style: solid;
+}
+
+.medical-records__card-header {
+  border-width: 0 0 1px;
+}
+
+.medical-records__card-footer {
+  border-width: 1px 0 0;
+}
+
+.medical-records__meta,
+.medical-records__field {
+  color: var(--medical-records-muted);
+  font-size: 0.875rem;
+}
+
+.medical-records__status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.25rem 0.625rem;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.medical-records__status--active,
+.medical-records__status--completed,
+.medical-records__status--resolved {
+  background: #dcfce7;
+  color: var(--medical-records-success);
+}
+
+.medical-records__status--inactive,
+.medical-records__status--cancelled {
+  background: #fee2e2;
+  color: var(--medical-records-danger);
+}
+
+.medical-records__status--pending,
+.medical-records__status--draft {
+  background: #dbeafe;
+  color: var(--medical-records-primary);
+}
+
+.medical-records__timeline-item {
+  position: relative;
+  padding: 0 0 1.25rem 1.5rem;
+  border-left: 1px solid var(--medical-records-border);
+}
+
+.medical-records__timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -0.25rem;
+  top: 0.25rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--medical-records-primary);
+}
+
+.medical-records__empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--medical-records-muted);
+}
+
+.medical-records__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+@media (max-width: 48rem) {
+  .medical-records__header,
+  .medical-records__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .medical-records__search {
+    max-width: none;
+  }
+
+  .medical-records__table {
+    display: block;
+    overflow-x: auto;
+  }
+}

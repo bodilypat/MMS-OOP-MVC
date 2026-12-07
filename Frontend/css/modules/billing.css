@@ -1,0 +1,235 @@
+/* Billing module styles */
+.billing {
+	--billing-text: #172033;
+	--billing-muted: #687386;
+	--billing-border: #e2e7ef;
+	--billing-surface: #ffffff;
+	--billing-background: #f7f8fb;
+	--billing-accent: #5b5ce2;
+
+	color: var(--billing-text);
+	background: var(--billing-background);
+	padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1.5rem;
+	margin-bottom: 2rem;
+}
+
+.title {
+	margin: 0;
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	font-weight: 700;
+	letter-spacing: -0.035em;
+}
+
+.subtitle {
+	margin: 0.5rem 0 0;
+	color: var(--billing-muted);
+	line-height: 1.5;
+}
+
+.section {
+	margin-top: 1.5rem;
+	padding: clamp(1.25rem, 2.5vw, 1.75rem);
+	border: 1px solid var(--billing-border);
+	border-radius: 0.875rem;
+	background: var(--billing-surface);
+	box-shadow: 0 2px 8px rgb(23 32 51 / 4%);
+}
+
+.sectionHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.25rem;
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: 1.0625rem;
+	font-weight: 650;
+}
+
+.summaryGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+	gap: 1rem;
+}
+
+.summaryCard {
+	padding: 1.25rem;
+	border: 1px solid var(--billing-border);
+	border-radius: 0.75rem;
+	background: var(--billing-surface);
+}
+
+.summaryLabel {
+	display: block;
+	color: var(--billing-muted);
+	font-size: 0.875rem;
+}
+
+.summaryValue {
+	display: block;
+	margin-top: 0.5rem;
+	font-size: 1.5rem;
+	font-weight: 700;
+	letter-spacing: -0.025em;
+}
+
+.summaryDetail {
+	display: block;
+	margin-top: 0.375rem;
+	color: var(--billing-muted);
+	font-size: 0.8125rem;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.button {
+	display: inline-flex;
+	min-height: 2.5rem;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 0.625rem 1rem;
+	border: 1px solid var(--billing-border);
+	border-radius: 0.5rem;
+	background: var(--billing-surface);
+	color: var(--billing-text);
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+
+.button:hover {
+	border-color: #c7cddd;
+	background: #f8f9fc;
+}
+
+.button:active {
+	transform: translateY(1px);
+}
+
+.button:focus-visible,
+.link:focus-visible {
+	outline: 3px solid rgb(91 92 226 / 35%);
+	outline-offset: 2px;
+}
+
+.buttonPrimary {
+	border-color: var(--billing-accent);
+	background: var(--billing-accent);
+	color: #fff;
+}
+
+.buttonPrimary:hover {
+	border-color: #4849c8;
+	background: #4849c8;
+}
+
+.tableWrap {
+	overflow-x: auto;
+	border: 1px solid var(--billing-border);
+	border-radius: 0.75rem;
+}
+
+.table {
+	width: 100%;
+	border-collapse: collapse;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.table th,
+.table td {
+	padding: 0.875rem 1rem;
+	border-bottom: 1px solid var(--billing-border);
+}
+
+.table th {
+	background: #f8f9fc;
+	color: var(--billing-muted);
+	font-size: 0.75rem;
+	font-weight: 650;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.table td {
+	font-size: 0.875rem;
+}
+
+.table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.status {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	padding: 0.25rem 0.625rem;
+	border-radius: 999px;
+	background: #eaf7ef;
+	color: #197342;
+	font-size: 0.75rem;
+	font-weight: 650;
+}
+
+.statusPending {
+	background: #fff4dc;
+	color: #8a5a00;
+}
+
+.link {
+	color: var(--billing-accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.link:hover {
+	text-decoration: underline;
+}
+
+.emptyState {
+	padding: 2.5rem 1rem;
+	color: var(--billing-muted);
+	text-align: center;
+}
+
+@media (max-width: 600px) {
+	.header,
+	.sectionHeader {
+		align-items: stretch;
+		flex-direction: column;
+	}
+
+	.header .actions,
+	.sectionHeader .actions {
+		width: 100%;
+	}
+
+	.button {
+		flex: 1 1 auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.button {
+		transition: none;
+	}
+}

@@ -1,0 +1,151 @@
+/* Frontend/css/modules/prescriptions.css */
+.prescriptions {
+	--prescriptions-primary: #2563eb;
+	--prescriptions-text: #1f2937;
+	--prescriptions-muted: #6b7280;
+	--prescriptions-border: #e5e7eb;
+	--prescriptions-surface: #fff;
+
+	color: var(--prescriptions-text);
+}
+
+.header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.title {
+	margin: 0;
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	font-weight: 700;
+}
+
+.description {
+	margin: 0.5rem 0 0;
+	color: var(--prescriptions-muted);
+	line-height: 1.5;
+}
+
+.toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.search {
+	flex: 1 1 16rem;
+	min-width: 0;
+	padding: 0.7rem 0.875rem;
+	border: 1px solid var(--prescriptions-border);
+	border-radius: 0.5rem;
+	background: var(--prescriptions-surface);
+	color: inherit;
+	font: inherit;
+}
+
+.filter,
+.action {
+	min-height: 2.75rem;
+	padding: 0.625rem 0.875rem;
+	border: 1px solid var(--prescriptions-border);
+	border-radius: 0.5rem;
+	background: var(--prescriptions-surface);
+	color: inherit;
+	font: inherit;
+}
+
+.action {
+	border-color: var(--prescriptions-primary);
+	background: var(--prescriptions-primary);
+	color: #fff;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.search:focus-visible,
+.filter:focus-visible,
+.action:focus-visible {
+	outline: 3px solid rgb(37 99 235 / 30%);
+	outline-offset: 2px;
+}
+
+.list {
+	display: grid;
+	gap: 0.875rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 1rem;
+	padding: 1.125rem;
+	border: 1px solid var(--prescriptions-border);
+	border-radius: 0.75rem;
+	background: var(--prescriptions-surface);
+	box-shadow: 0 1px 2px rgb(15 23 42 / 5%);
+}
+
+.medication {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 650;
+}
+
+.details {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.375rem 1rem;
+	margin: 0.5rem 0 0;
+	color: var(--prescriptions-muted);
+	font-size: 0.9rem;
+}
+
+.status {
+	align-self: start;
+	padding: 0.25rem 0.625rem;
+	border-radius: 999px;
+	background: #eff6ff;
+	color: #1d4ed8;
+	font-size: 0.8rem;
+	font-weight: 600;
+	white-space: nowrap;
+}
+
+.statusExpired {
+	background: #f3f4f6;
+	color: #4b5563;
+}
+
+.emptyState {
+	padding: 2.5rem 1rem;
+	border: 1px dashed var(--prescriptions-border);
+	border-radius: 0.75rem;
+	color: var(--prescriptions-muted);
+	text-align: center;
+}
+
+@media (max-width: 600px) {
+	.header {
+		flex-direction: column;
+	}
+
+	.toolbar {
+		align-items: stretch;
+	}
+
+	.card {
+		grid-template-columns: 1fr;
+	}
+
+	.status {
+		justify-self: start;
+	}
+}
