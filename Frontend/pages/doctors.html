@@ -1844,33 +1844,6 @@
  * PUT    ../../backend/api/doctors/update.php
  * DELETE ../../backend/api/doctors/delete.php
  *
- * Authentication:
- * Requests use credentials: "include" so PHP session cookies
- * can be sent to the API.
- *
- * Supported list response examples:
- *
- * {
- *   "success": true,
- *   "data": {
- *      "doctors": [],
- *      "pagination": {
- *          "page": 1,
- *          "limit": 10,
- *          "total": 0,
- *          "total_pages": 0
- *      },
- *      "stats": {
- *          "total": 0,
- *          "active": 0,
- *          "on_leave": 0,
- *          "specialties": 0
- *      }
- *   }
- * }
- *
- * The normalizer below also accepts simpler API response
- * structures so the page remains flexible during development.
  * ============================================================
  */
 
@@ -2895,11 +2868,7 @@ async function loadCurrentUser() {
         elements.userRole.textContent = role || "";
 
     } catch (error) {
-        /*
-         * Do not invent a user identity.
-         * If /me.php is unavailable but doctor APIs are working,
-         * the page remains usable.
-         */
+        
         if (!error.message?.includes("session")) {
             elements.userName.textContent = "User";
             elements.userRole.textContent = "";

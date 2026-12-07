@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Track medical supplies, stock levels, and purchase orders.">
+	<title>Inventory | MediCare Management</title>
+	<link rel="stylesheet" href="../css/style.css">
+	<link rel="stylesheet" href="../css/modules/inventory.css">
+</head>
+<body>
+	<a class="skip-link" href="#main-content">Skip to content</a>
+	<div class="app-shell">
+		<aside class="sidebar" aria-label="Main navigation">
+			<a class="brand" href="../dashboard.html"><span class="brand-mark" aria-hidden="true">+</span> MediCare</a>
+			<nav>
+				<p class="nav-heading">Workspace</p>
+				<a class="nav-link" href="../dashboard.html">Dashboard</a>
+				<a class="nav-link" href="patients.html">Patients</a>
+				<a class="nav-link" href="doctors.html">Doctors</a>
+				<a class="nav-link" href="appointments.html">Appointments</a>
+				<p class="nav-heading">Management</p>
+				<a class="nav-link" href="pharmacy.html">Pharmacy</a>
+				<a class="nav-link active" href="inventory.html" aria-current="page">Inventory</a>
+				<a class="nav-link" href="laboratory.html">Laboratory</a>
+				<a class="nav-link" href="billing.html">Billing</a>
+				<a class="nav-link" href="reports.html">Reports</a>
+			</nav>
+			<div class="sidebar-footer"><span class="status-dot" aria-hidden="true"></span> All systems operational</div>
+		</aside>
+
+		<div class="main-area">
+			<header class="topbar">
+				<div class="breadcrumb">Management <span aria-hidden="true">/</span> <strong>Inventory</strong></div>
+				<div class="user-menu"><span class="user-avatar" aria-hidden="true">AD</span><span>Admin</span></div>
+			</header>
+
+			<main id="main-content" class="page-content">
+				<section class="page-heading" aria-labelledby="page-title">
+					<div>
+						<p class="eyebrow">SUPPLY MANAGEMENT</p>
+						<h1 id="page-title">Inventory</h1>
+						<p class="page-description">Monitor stock levels and manage medical supplies across your facility.</p>
+					</div>
+					<div class="heading-actions">
+						<button class="button button-secondary" type="button">Download report</button>
+						<button class="button button-primary" type="button">＋ Add item</button>
+					</div>
+				</section>
+
+				<section class="inventory-summary" aria-label="Inventory overview">
+					<article class="summary-card"><div class="summary-label">Total items</div><div class="summary-value">1,248</div><div class="summary-note">Across all categories</div></article>
+					<article class="summary-card"><div class="summary-label">Low stock</div><div class="summary-value warning-text">18</div><div class="summary-note">Items at or below reorder level</div></article>
+					<article class="summary-card"><div class="summary-label">Out of stock</div><div class="summary-value danger-text">4</div><div class="summary-note">Requires replenishment</div></article>
+					<article class="summary-card"><div class="summary-label">Inventory value</div><div class="summary-value">$86,420</div><div class="summary-note">Current estimated value</div></article>
+				</section>
+
+				<section class="inventory-panel" aria-labelledby="stock-heading">
+					<div class="panel-heading">
+						<div><h2 id="stock-heading">Stock items</h2><p>Review and update your current supplies.</p></div>
+						<button class="button button-secondary" type="button">＋ Create purchase order</button>
+					</div>
+
+					<form class="inventory-filters" role="search">
+						<label class="search-field"><span class="visually-hidden">Search inventory</span><span aria-hidden="true">⌕</span><input type="search" name="q" placeholder="Search item name or SKU"></label>
+						<label><span class="visually-hidden">Filter by category</span><select name="category"><option value="">All categories</option><option>Medical supplies</option><option>Protective equipment</option><option>Medication</option><option>Equipment</option></select></label>
+						<label><span class="visually-hidden">Filter by stock status</span><select name="status"><option value="">All stock levels</option><option>In stock</option><option>Low stock</option><option>Out of stock</option></select></label>
+						<button class="button button-quiet" type="reset">Clear filters</button>
+					</form>
+
+					<div class="table-wrap">
+						<table class="inventory-table">
+							<thead><tr><th scope="col">Item</th><th scope="col">SKU</th><th scope="col">Category</th><th scope="col">In stock</th><th scope="col">Reorder level</th><th scope="col">Unit cost</th><th scope="col">Status</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+							<tbody>
+								<tr><td><strong>Surgical gloves — Medium</strong><small>Box of 100</small></td><td>SUP-GLV-002</td><td>Protective equipment</td><td>240 boxes</td><td>80 boxes</td><td>$8.50</td><td><span class="badge badge-success">In stock</span></td><td><button class="icon-button" type="button" aria-label="More actions for Surgical gloves Medium">•••</button></td></tr>
+								<tr><td><strong>Disposable face masks</strong><small>Box of 50</small></td><td>SUP-MSK-014</td><td>Protective equipment</td><td>32 boxes</td><td>50 boxes</td><td>$5.20</td><td><span class="badge badge-warning">Low stock</span></td><td><button class="icon-button" type="button" aria-label="More actions for Disposable face masks">•••</button></td></tr>
+								<tr><td><strong>Saline solution 0.9%</strong><small>500 ml bottle</small></td><td>MED-SAL-006</td><td>Medical supplies</td><td>186 bottles</td><td>60 bottles</td><td>$2.75</td><td><span class="badge badge-success">In stock</span></td><td><button class="icon-button" type="button" aria-label="More actions for Saline solution">•••</button></td></tr>
+								<tr><td><strong>Alcohol swabs</strong><small>Pack of 100</small></td><td>SUP-SWB-021</td><td>Medical supplies</td><td>12 packs</td><td>40 packs</td><td>$3.10</td><td><span class="badge badge-warning">Low stock</span></td><td><button class="icon-button" type="button" aria-label="More actions for Alcohol swabs">•••</button></td></tr>
+								<tr><td><strong>Digital thermometer</strong><small>Standard unit</small></td><td>EQU-THM-003</td><td>Equipment</td><td>0 units</td><td>10 units</td><td>$14.00</td><td><span class="badge badge-danger">Out of stock</span></td><td><button class="icon-button" type="button" aria-label="More actions for Digital thermometer">•••</button></td></tr>
+								<tr><td><strong>Gauze pads, sterile</strong><small>Pack of 25</small></td><td>SUP-GAU-011</td><td>Medical supplies</td><td>96 packs</td><td>30 packs</td><td>$4.40</td><td><span class="badge badge-success">In stock</span></td><td><button class="icon-button" type="button" aria-label="More actions for Gauze pads sterile">•••</button></td></tr>
+							</tbody>
+						</table>
+					</div>
+					<div class="table-footer"><span>Showing <strong>1–6</strong> of <strong>1,248</strong> items</span><nav class="pagination" aria-label="Inventory pages"><button type="button" disabled aria-label="Previous page">←</button><button type="button" class="current-page" aria-current="page">1</button><button type="button">2</button><button type="button">3</button><span aria-hidden="true">…</span><button type="button">208</button><button type="button" aria-label="Next page">→</button></nav></div>
+				</section>
+				<footer class="page-footer">© 2025 MediCare Management System</footer>
+			</main>
+		</div>
+	</div>
+</body>
+</html>

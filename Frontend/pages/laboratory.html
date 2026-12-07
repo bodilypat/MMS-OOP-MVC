@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Laboratory | MediCare</title>
+	<style>
+		:root{font-family:Arial,Helvetica,sans-serif;color:#203047;background:#f4f7fb;font-synthesis:none}
+		*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}
+		.layout{min-height:100vh;display:grid;grid-template-columns:230px 1fr}.sidebar{background:#fff;border-right:1px solid #e5ebf2;padding:24px 16px}.brand{font-size:20px;font-weight:700;color:#245fc5;margin:0 10px 30px}.nav-label{margin:20px 10px 8px;color:#97a3b4;font-size:11px;text-transform:uppercase;letter-spacing:1px}.nav a{display:block;color:#637189;text-decoration:none;padding:11px 12px;border-radius:8px;margin:3px 0}.nav a.active{background:#edf3ff;color:#245fc5;font-weight:700}.main{min-width:0}.topbar{height:68px;background:#fff;border-bottom:1px solid #e5ebf2;display:flex;align-items:center;justify-content:space-between;padding:0 32px;color:#637189}.user{color:#203047;font-weight:600}.content{max-width:1300px;padding:30px 32px;margin:auto}.title-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:16px}.title-row h1{font-size:26px;margin:0 0 6px}.title-row p{margin:0;color:#7a8799}.primary{background:#2865d8;color:white;border:0;border-radius:7px;padding:11px 16px;font-weight:600}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:20px}.card,.orders,.summary{background:#fff;border:1px solid #e5ebf2;border-radius:10px}.stat{padding:17px}.stat span{color:#77859a;font-size:13px}.stat strong{display:block;font-size:25px;margin:8px 0 3px}.stat small{color:#8b97a8}.orders{overflow:hidden}.orders-head{padding:17px 19px;border-bottom:1px solid #e9eef4;display:flex;justify-content:space-between;align-items:center;gap:14px}.orders-head h2,.summary h2{font-size:16px;margin:0}.filters{display:flex;gap:8px}.filters input,.filters select{padding:9px 10px;border:1px solid #dfe6ef;border-radius:7px;background:white;color:#526078}.filters input{width:205px}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:13px 18px;border-bottom:1px solid #edf1f5}th{font-size:11px;color:#8793a5;text-transform:uppercase;letter-spacing:.5px;background:#fcfdff}td{font-size:13px}.sub{display:block;font-size:11px;color:#8995a6;margin-top:3px}.person{font-weight:600}.badge{display:inline-block;padding:4px 9px;border-radius:20px;font-size:11px;font-weight:600}.pending{background:#fff4df;color:#a66a0a}.progress{background:#edf3ff;color:#2865d8}.complete{background:#e8f6f0;color:#16805f}.urgent{color:#c23d4b;font-weight:600}.link{background:none;border:0;color:#2865d8;font-weight:600}.footer{padding:13px 18px;color:#77859a;font-size:12px}.summary-row{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}.summary{padding:18px}.summary p{color:#66758b;font-size:13px;line-height:1.6;margin-bottom:0}.toast{position:fixed;bottom:20px;right:20px;background:#203047;color:white;padding:12px 16px;border-radius:8px;display:none}.toast.visible{display:block}
+		@media(max-width:900px){.layout{grid-template-columns:190px 1fr}.content{padding:24px 18px}.topbar{padding:0 18px}.stats{grid-template-columns:repeat(2,1fr)}}
+		@media(max-width:650px){.layout{display:block}.sidebar{display:none}.content{padding:20px 12px}.topbar{height:58px;padding:0 14px}.title-row{align-items:flex-start}.title-row h1{font-size:22px}.stats{gap:9px}.stat{padding:13px}.orders-head{align-items:flex-start;flex-direction:column}.filters{width:100%;flex-wrap:wrap}.filters input{flex:1;min-width:150px}.filters select{flex:1}.summary-row{grid-template-columns:1fr}}
+	</style>
+</head>
+<body>
+	<div class="layout">
+		<aside class="sidebar">
+			<div class="brand">✚ MediCare</div>
+			<nav class="nav" aria-label="Main navigation">
+				<div class="nav-label">Workspace</div>
+				<a href="../dashboard.html">Dashboard</a><a href="patients.html">Patients</a><a href="doctors.html">Doctors</a><a href="appointments.html">Appointments</a>
+				<div class="nav-label">Clinical</div>
+				<a href="medical-records.html">Medical records</a><a href="prescriptions.html">Prescriptions</a><a class="active" href="laboratory.html" aria-current="page">Laboratory</a>
+				<div class="nav-label">Operations</div>
+				<a href="pharmacy.html">Pharmacy</a><a href="inventory.html">Inventory</a><a href="billing.html">Billing</a><a href="reports.html">Reports</a>
+			</nav>
+		</aside>
+		<main class="main">
+			<header class="topbar"><span>Workspace / Laboratory</span><span class="user">Jordan Davis &nbsp;⌄</span></header>
+			<div class="content">
+				<section class="title-row"><div><h1>Laboratory</h1><p>Manage test orders, monitor progress, and review results.</p></div><button class="primary" id="newOrder">＋ New test order</button></section>
+				<section class="stats" aria-label="Laboratory summary">
+					<article class="card stat"><span>Total orders</span><strong>128</strong><small>Today's test requests</small></article>
+					<article class="card stat"><span>Pending</span><strong>24</strong><small>Awaiting collection</small></article>
+					<article class="card stat"><span>In progress</span><strong>18</strong><small>Currently processing</small></article>
+					<article class="card stat"><span>Results ready</span><strong>86</strong><small>Completed today</small></article>
+				</section>
+				<section class="orders" aria-labelledby="orders-title">
+					<div class="orders-head"><h2 id="orders-title">Recent test orders</h2><div class="filters"><input id="search" type="search" placeholder="Search patient or test" aria-label="Search orders"><select id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option><option>Pending</option><option>In progress</option><option>Completed</option></select></div></div>
+					<div class="table-wrap"><table><thead><tr><th>Patient</th><th>Test name</th><th>Order date</th><th>Priority</th><th>Status</th><th>Action</th></tr></thead><tbody id="orders">
+						<tr data-status="Pending"><td><span class="person">Olivia Rhye</span><span class="sub">PT-20481 · Female, 34</span></td><td>Complete blood count<span class="sub">Hematology</span></td><td>Today, 10:42 AM</td><td class="urgent">Urgent</td><td><span class="badge pending">Pending</span></td><td><button class="link">View</button></td></tr>
+						<tr data-status="In progress"><td><span class="person">Phoenix Baker</span><span class="sub">PT-20476 · Male, 52</span></td><td>Lipid profile<span class="sub">Biochemistry</span></td><td>Today, 10:15 AM</td><td>Normal</td><td><span class="badge progress">In progress</span></td><td><button class="link">View</button></td></tr>
+						<tr data-status="Completed"><td><span class="person">Lana Steiner</span><span class="sub">PT-20469 · Female, 28</span></td><td>Thyroid function (TSH)<span class="sub">Immunology</span></td><td>Today, 9:58 AM</td><td>Normal</td><td><span class="badge complete">Completed</span></td><td><button class="link">Results</button></td></tr>
+						<tr data-status="Pending"><td><span class="person">Demi Wilkinson</span><span class="sub">PT-20463 · Female, 41</span></td><td>Urinalysis<span class="sub">Clinical pathology</span></td><td>Today, 9:34 AM</td><td>Normal</td><td><span class="badge pending">Pending</span></td><td><button class="link">View</button></td></tr>
+						<tr data-status="In progress"><td><span class="person">Candice Wu</span><span class="sub">PT-20458 · Female, 36</span></td><td>Comprehensive metabolic panel<span class="sub">Biochemistry</span></td><td>Today, 9:12 AM</td><td class="urgent">Urgent</td><td><span class="badge progress">In progress</span></td><td><button class="link">View</button></td></tr>
+						<tr data-status="Completed"><td><span class="person">Natali Craig</span><span class="sub">PT-20452 · Male, 63</span></td><td>HbA1c<span class="sub">Biochemistry</span></td><td>Today, 8:47 AM</td><td>Normal</td><td><span class="badge complete">Completed</span></td><td><button class="link">Results</button></td></tr>
+					</tbody></table></div>
+					<div class="footer" id="count">Showing 6 of 128 orders</div>
+				</section>
+				<section class="summary-row"><article class="summary"><h2>Today's workload</h2><p><strong>Hematology</strong> — 12 orders, 4 pending<br><strong>Biochemistry</strong> — 28 orders, 7 pending<br><strong>Clinical pathology</strong> — 16 orders, 5 pending</p></article><article class="summary"><h2>Laboratory note</h2><p>Complete and record quality-control checks before processing today's samples.</p></article></section>
+			</div>
+		</main>
+	</div>
+	<div id="toast" class="toast" role="status" aria-live="polite"></div>
+	<script>
+		const search = document.getElementById('search');
+		const statusFilter = document.getElementById('statusFilter');
+		const rows = [...document.querySelectorAll('#orders tr')];
+		function filterOrders() {
+			const query = search.value.trim().toLowerCase();
+			const status = statusFilter.value;
+			let shown = 0;
+			rows.forEach(row => {
+				const match = row.textContent.toLowerCase().includes(query) && (!status || row.dataset.status === status);
+				row.hidden = !match;
+				if (match) shown++;
+			});
+			document.getElementById('count').textContent = `Showing ${shown} of 128 orders`;
+		}
+		search.addEventListener('input', filterOrders);
+		statusFilter.addEventListener('change', filterOrders);
+		const toast = document.getElementById('toast');
+		function notify(message) {
+			toast.textContent = message;
+			toast.classList.add('visible');
+			window.setTimeout(() => toast.classList.remove('visible'), 2200);
+		}
+		document.getElementById('newOrder').addEventListener('click', () => notify('New test order form is ready to be connected.'));
+		document.querySelectorAll('.link').forEach(button => button.addEventListener('click', () => notify(`${button.textContent} order details`)));
+	</script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="description" content="Manage medical system users, roles, and account access.">
+	<title>User Management | MediCare</title>
+	<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+	<div class="app-layout">
+		<aside class="sidebar" aria-label="Main navigation">
+			<a class="sidebar__brand" href="../dashboard.html">MediCare</a>
+			<nav>
+				<ul class="sidebar__nav">
+					<li><a href="../dashboard.html">Dashboard</a></li>
+					<li><a href="patients.html">Patients</a></li>
+					<li><a href="doctors.html">Doctors</a></li>
+					<li><a href="appointments.html">Appointments</a></li>
+					<li><a href="medical-records.html">Medical records</a></li>
+					<li><a href="prescriptions.html">Prescriptions</a></li>
+					<li><a href="pharmacy.html">Pharmacy</a></li>
+					<li><a href="inventory.html">Inventory</a></li>
+					<li><a href="laboratory.html">Laboratory</a></li>
+					<li><a href="billing.html">Billing</a></li>
+					<li><a href="reports.html">Reports</a></li>
+					<li><a href="users.html" aria-current="page">Users</a></li>
+				</ul>
+			</nav>
+		</aside>
+
+		<main class="main-content">
+			<header class="topbar">
+				<div>
+					<p class="eyebrow">Administration</p>
+					<h1>User management</h1>
+				</div>
+				<a class="button button--secondary" href="../login.html">Sign out</a>
+			</header>
+
+			<section class="page-intro" aria-labelledby="page-description">
+				<div>
+					<h2 id="page-description">Users</h2>
+					<p>Manage staff accounts and control access to the system.</p>
+				</div>
+				<button class="button button--primary" type="button" id="add-user-button">Add user</button>
+			</section>
+
+			<section class="stats-grid" aria-label="User summary">
+				<article class="stat-card"><span>Total users</span><strong>128</strong></article>
+				<article class="stat-card"><span>Active</span><strong>116</strong></article>
+				<article class="stat-card"><span>Invitations pending</span><strong>8</strong></article>
+				<article class="stat-card"><span>Inactive</span><strong>4</strong></article>
+			</section>
+
+			<section class="content-card" aria-labelledby="users-heading">
+				<div class="content-card__header">
+					<div>
+						<h2 id="users-heading">Staff accounts</h2>
+						<p>Review and update user access.</p>
+					</div>
+					<div class="table-tools">
+						<label class="sr-only" for="user-search">Search users</label>
+						<input id="user-search" type="search" placeholder="Search name or email">
+						<label class="sr-only" for="role-filter">Filter by role</label>
+						<select id="role-filter">
+							<option value="">All roles</option>
+							<option>Administrator</option>
+							<option>Doctor</option>
+							<option>Nurse</option>
+							<option>Receptionist</option>
+							<option>Pharmacist</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="table-responsive">
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">User</th>
+								<th scope="col">Role</th>
+								<th scope="col">Department</th>
+								<th scope="col">Status</th>
+								<th scope="col">Last active</th>
+								<th scope="col"><span class="sr-only">Actions</span></th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td><strong>Dr. Amelia Carter</strong><br><span>amelia.carter@medicare.example</span></td>
+								<td>Doctor</td><td>Cardiology</td><td><span class="status status--active">Active</span></td><td>Today, 9:42 AM</td>
+								<td><button class="button button--text" type="button" aria-label="More actions for Dr. Amelia Carter">•••</button></td>
+							</tr>
+							<tr>
+								<td><strong>Marcus Lee</strong><br><span>marcus.lee@medicare.example</span></td>
+								<td>Administrator</td><td>Administration</td><td><span class="status status--active">Active</span></td><td>Today, 8:16 AM</td>
+								<td><button class="button button--text" type="button" aria-label="More actions for Marcus Lee">•••</button></td>
+							</tr>
+							<tr>
+								<td><strong>Sofia Ramirez</strong><br><span>sofia.ramirez@medicare.example</span></td>
+								<td>Nurse</td><td>Emergency</td><td><span class="status status--active">Active</span></td><td>Yesterday, 4:30 PM</td>
+								<td><button class="button button--text" type="button" aria-label="More actions for Sofia Ramirez">•••</button></td>
+							</tr>
+							<tr>
+								<td><strong>Noah Williams</strong><br><span>noah.williams@medicare.example</span></td>
+								<td>Pharmacist</td><td>Pharmacy</td><td><span class="status status--pending">Invitation pending</span></td><td>—</td>
+								<td><button class="button button--text" type="button" aria-label="More actions for Noah Williams">•••</button></td>
+							</tr>
+							<tr>
+								<td><strong>Grace Chen</strong><br><span>grace.chen@medicare.example</span></td>
+								<td>Receptionist</td><td>Front desk</td><td><span class="status status--inactive">Inactive</span></td><td>May 18, 2025</td>
+								<td><button class="button button--text" type="button" aria-label="More actions for Grace Chen">•••</button></td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<footer class="pagination" aria-label="Table pagination">
+					<span>Showing 1–5 of 128 users</span>
+					<div>
+						<button class="button button--secondary" type="button" disabled>Previous</button>
+						<button class="button button--secondary" type="button">Next</button>
+					</div>
+				</footer>
+			</section>
+		</main>
+	</div>
+</body>
+</html>
