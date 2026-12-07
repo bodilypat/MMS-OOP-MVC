@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Dashboard | MediCare Management</title>
+	<style>
+		:root{font-family:Arial,sans-serif;color:#19324a;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}.app{display:flex;min-height:100vh}aside{width:230px;background:#123047;color:#dce8f0;padding:24px 14px;flex-shrink:0}.brand{font-size:21px;font-weight:bold;color:white;padding:0 12px 30px}.brand span{color:#59c5b5}nav a{display:block;color:inherit;text-decoration:none;padding:12px;border-radius:7px;margin:4px 0;font-size:14px}nav a.active,nav a:hover{background:#20506a;color:white}.label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#8daabc;padding:18px 12px 5px}main{padding:28px 32px;flex:1;min-width:0}.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}h1{font-size:25px;margin:0 0 6px}.muted{color:#718096;font-size:14px}.user{display:flex;align-items:center;gap:10px;font-size:14px}.avatar{width:38px;height:38px;border-radius:50%;background:#d9f3ef;color:#147d73;display:grid;place-items:center;font-weight:bold}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.card{background:white;border:1px solid #e6edf3;border-radius:11px;padding:20px;box-shadow:0 2px 8px #18344d08}.stat-name{color:#718096;font-size:13px}.stat{font-size:27px;font-weight:bold;margin:12px 0 6px}.trend{font-size:12px;color:#168779}.content{display:grid;grid-template-columns:1.5fr 1fr;gap:18px;margin-top:20px}.title{font-size:17px;margin:0 0 18px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}th{color:#718096;font-size:12px;padding:0 9px 12px;border-bottom:1px solid #edf1f5}td{padding:13px 9px;border-bottom:1px solid #edf1f5}tr:last-child td{border:0}.status{background:#e8f7ef;color:#24834c;border-radius:20px;padding:5px 9px;font-size:11px;white-space:nowrap}.waiting{background:#fff5df;color:#a56b08}.patient{font-weight:bold}.sub{display:block;color:#8190a2;font-size:11px;margin-top:4px}.item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid #edf1f5}.item:last-of-type{border:0}.time{font-size:12px;color:#168779;font-weight:bold;min-width:60px}.doctor{font-size:13px;font-weight:bold}.specialty{font-size:12px;color:#718096;margin-top:4px}.actions{display:flex;gap:9px;margin-top:18px}.button{background:#137c74;border:0;border-radius:7px;padding:11px 14px;color:#fff;font-weight:bold;cursor:pointer}.button.light{background:white;color:#31546c;border:1px solid #dce5ec}@media(max-width:900px){aside{width:195px}.stats{grid-template-columns:repeat(2,1fr)}.content{grid-template-columns:1fr}}@media(max-width:600px){aside{width:62px;padding:18px 6px}.brand{font-size:0;padding:5px 12px 25px}.brand span{font-size:20px}nav a{font-size:0;text-align:center;padding:12px 2px}.label{display:none}main{padding:20px 12px}.user .details{display:none}.stats{gap:9px}.card{padding:13px}.stat{font-size:22px}.content{margin-top:12px}.table-wrap{overflow-x:auto}table{min-width:500px}}
+	</style>
+</head>
+<body>
+	<div class="app">
+		<aside><div class="brand">Medi<span>Care</span></div><nav aria-label="Main navigation">
+			<a class="active" href="dashboard.html">▦ &nbsp; Dashboard</a><div class="label">Management</div>
+			<a href="pages/patients.html">♙ &nbsp; Patients</a><a href="pages/doctors.html">⚕ &nbsp; Doctors</a>
+			<a href="pages/appointments.html">▣ &nbsp; Appointments</a><a href="pages/medical-records.html">▤ &nbsp; Medical records</a>
+			<a href="pages/prescriptions.html">♧ &nbsp; Prescriptions</a><div class="label">Operations</div>
+			<a href="pages/pharmacy.html">✚ &nbsp; Pharmacy</a><a href="pages/inventory.html">▥ &nbsp; Inventory</a>
+			<a href="pages/laboratory.html">⚗ &nbsp; Laboratory</a><a href="pages/billing.html">＄ &nbsp; Billing</a><a href="pages/reports.html">▧ &nbsp; Reports</a>
+		</nav></aside>
+		<main>
+			<header class="header"><div><h1>Dashboard</h1><div class="muted">Welcome back. Here’s your clinic overview for today.</div></div><div class="user"><div class="avatar">JD</div><div class="details"><strong>Jordan Davis</strong><div class="muted">Administrator</div></div></div></header>
+			<section class="stats" aria-label="Clinic statistics">
+				<article class="card"><div class="stat-name">Total patients</div><div class="stat">1,284</div><div class="trend">↑ 8.2% this month</div></article>
+				<article class="card"><div class="stat-name">Appointments today</div><div class="stat">42</div><div class="trend">↑ 5 scheduled this week</div></article>
+				<article class="card"><div class="stat-name">Available doctors</div><div class="stat">18</div><div class="trend">Across 6 specialties</div></article>
+				<article class="card"><div class="stat-name">Revenue this month</div><div class="stat">$24,680</div><div class="trend">↑ 12.4% from last month</div></article>
+			</section>
+			<section class="content">
+				<article class="card"><h2 class="title">Recent appointments</h2><div class="table-wrap"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Time</th><th>Status</th></tr></thead><tbody>
+					<tr><td><span class="patient">Olivia Martin</span><span class="sub">#PT-2048</span></td><td>Dr. Sarah Chen</td><td>09:00 AM</td><td><span class="status">Checked in</span></td></tr>
+					<tr><td><span class="patient">Noah Williams</span><span class="sub">#PT-2047</span></td><td>Dr. James Patel</td><td>09:30 AM</td><td><span class="status waiting">Waiting</span></td></tr>
+					<tr><td><span class="patient">Ava Thompson</span><span class="sub">#PT-2046</span></td><td>Dr. Emily Clark</td><td>10:00 AM</td><td><span class="status">Confirmed</span></td></tr>
+					<tr><td><span class="patient">Liam Anderson</span><span class="sub">#PT-2045</span></td><td>Dr. Sarah Chen</td><td>10:30 AM</td><td><span class="status">Confirmed</span></td></tr>
+				</tbody></table></div></article>
+				<article class="card"><h2 class="title">Upcoming schedule</h2>
+					<div class="item"><div class="time">11:00 AM</div><div><div class="doctor">Dr. James Patel · Noah Williams</div><div class="specialty">Cardiology · Follow-up</div></div></div>
+					<div class="item"><div class="time">11:30 AM</div><div><div class="doctor">Dr. Emily Clark · Ava Thompson</div><div class="specialty">Pediatrics · Consultation</div></div></div>
+					<div class="item"><div class="time">12:15 PM</div><div><div class="doctor">Dr. Sarah Chen · Liam Anderson</div><div class="specialty">General medicine · Check-up</div></div></div>
+					<div class="actions"><button class="button" type="button">＋ New appointment</button><button class="button light" type="button">View schedule</button></div>
+				</article>
+			</section>
+		</main>
+	</div>
+</body>
+</html>
