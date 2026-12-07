@@ -1,0 +1,91 @@
+/* Medical management system UI components */
+:root {
+	--medical-primary: #176b87;
+	--medical-primary-dark: #10566d;
+	--medical-soft: #e8f4f7;
+	--medical-accent: #34a38a;
+	--medical-bg: #f4f7fa;
+	--medical-surface: #fff;
+	--medical-text: #243746;
+	--medical-muted: #718394;
+	--medical-border: #dce5eb;
+	--medical-danger: #c94b55;
+	--medical-radius: 12px;
+	--medical-shadow: 0 4px 16px rgb(34 65 84 / 7%);
+}
+
+.app-shell { min-height: 100vh; color: var(--medical-text); background: var(--medical-bg); font-family: Inter, "Segoe UI", sans-serif; }
+.page-header, .page-toolbar, .card-header, .form-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.page-header { padding: 1.5rem 1.75rem; background: var(--medical-surface); border-bottom: 1px solid var(--medical-border); }
+.page-title { margin: 0; font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 700; letter-spacing: -.03em; }
+.page-subtitle, .text-muted { margin: .35rem 0 0; color: var(--medical-muted); font-size: .9rem; }
+
+.content-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.25rem; padding: 1.5rem 1.75rem; }
+.card { min-width: 0; padding: 1.25rem; background: var(--medical-surface); border: 1px solid var(--medical-border); border-radius: var(--medical-radius); box-shadow: var(--medical-shadow); }
+.card-header { margin-bottom: 1rem; }
+.card-title { margin: 0; font-size: 1rem; font-weight: 650; }
+.stat-card { grid-column: span 3; }
+.stat-value { margin: .55rem 0 0; font-size: 1.8rem; font-weight: 700; }
+.stat-label { color: var(--medical-muted); font-size: .85rem; }
+
+.button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: .5rem; padding: .55rem .9rem; color: var(--medical-text); background: #fff; border: 1px solid var(--medical-border); border-radius: 8px; font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+.button:hover { background: #f5f9fb; border-color: #b8cbd6; }
+.button-primary { color: #fff; background: var(--medical-primary); border-color: var(--medical-primary); }
+.button-primary:hover { color: #fff; background: var(--medical-primary-dark); border-color: var(--medical-primary-dark); }
+.button-danger { color: var(--medical-danger); }
+.button-sm { min-height: 32px; padding: .35rem .65rem; font-size: .82rem; }
+
+.form-group { display: grid; gap: .4rem; margin-bottom: 1rem; }
+.form-label { font-size: .88rem; font-weight: 600; }
+.form-control, .form-select { width: 100%; min-height: 42px; padding: .65rem .75rem; color: var(--medical-text); background: #fff; border: 1px solid var(--medical-border); border-radius: 8px; font: inherit; font-size: .92rem; }
+.form-control::placeholder { color: #9aa9b5; }
+.form-control:focus, .form-select:focus { border-color: var(--medical-primary); outline: 3px solid rgb(23 107 135 / 14%); }
+.form-control[aria-invalid="true"] { border-color: var(--medical-danger); }
+.form-help { color: var(--medical-muted); font-size: .8rem; }
+.form-error { color: var(--medical-danger); font-size: .82rem; }
+.search-field { position: relative; width: min(100%, 360px); }
+.search-field .form-control { padding-left: 2.4rem; }
+.search-icon { position: absolute; top: 50%; left: .85rem; color: var(--medical-muted); transform: translateY(-50%); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--medical-border); border-radius: 10px; }
+.data-table { width: 100%; border-collapse: collapse; text-align: left; }
+.data-table th, .data-table td { padding: .85rem 1rem; border-bottom: 1px solid var(--medical-border); white-space: nowrap; }
+.data-table th { color: var(--medical-muted); background: #f8fafb; font-size: .76rem; font-weight: 700; letter-spacing: .045em; text-transform: uppercase; }
+.data-table td { font-size: .9rem; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table tbody tr:hover { background: #f8fbfc; }
+
+.badge { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem; border-radius: 999px; font-size: .76rem; font-weight: 650; line-height: 1.2; }
+.badge-success { color: #206b56; background: #e5f4ee; }
+.badge-warning { color: #8a5a10; background: #fff3d9; }
+.badge-danger { color: #a63c46; background: #fdebed; }
+.badge-info { color: #17647d; background: var(--medical-soft); }
+.badge-neutral { color: #5e6f7c; background: #edf1f4; }
+.avatar { display: inline-grid; width: 42px; height: 42px; flex: 0 0 auto; place-items: center; color: var(--medical-primary); background: var(--medical-soft); border-radius: 50%; font-weight: 700; }
+.patient-summary { display: flex; align-items: center; justify-content: flex-start; gap: .75rem; }
+.patient-name { margin: 0; font-weight: 650; }
+.patient-meta { margin: .2rem 0 0; color: var(--medical-muted); font-size: .82rem; }
+
+.alert { padding: .9rem 1rem; border: 1px solid transparent; border-radius: 9px; font-size: .9rem; }
+.alert-info { color: #175c73; background: #edf7fa; border-color: #c9e6ee; }
+.alert-success { color: #216b55; background: #edf8f3; border-color: #cceadd; }
+.alert-warning { color: #805711; background: #fff8e9; border-color: #f3e1b5; }
+.alert-danger { color: #963b43; background: #fff0f1; border-color: #f2cdd0; }
+.appointment-item { display: grid; grid-template-columns: 72px 1fr auto; gap: 1rem; align-items: center; padding: 1rem 0; border-bottom: 1px solid var(--medical-border); }
+.appointment-item:last-child { border-bottom: 0; }
+.appointment-time { color: var(--medical-primary); font-size: .9rem; font-weight: 700; }
+.pagination { display: flex; justify-content: flex-end; gap: .35rem; margin-top: 1rem; }
+.pagination [aria-current="page"] { color: #fff; background: var(--medical-primary); border-color: var(--medical-primary); }
+
+.button:focus-visible, .pagination a:focus-visible { outline: 3px solid rgb(23 107 135 / 35%); outline-offset: 2px; }
+@media (max-width: 900px) { .stat-card { grid-column: span 6; } .content-grid { padding: 1.25rem; } }
+@media (max-width: 600px) {
+	.page-header { align-items: flex-start; flex-direction: column; padding: 1.1rem; }
+	.content-grid { gap: .85rem; padding: .85rem; }
+	.stat-card { grid-column: span 12; }
+	.card { padding: 1rem; }
+	.appointment-item { grid-template-columns: 58px 1fr; }
+	.appointment-item .badge { grid-column: 2; justify-self: start; }
+	.form-actions { align-items: stretch; flex-direction: column-reverse; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }

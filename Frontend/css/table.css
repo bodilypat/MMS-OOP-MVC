@@ -1,0 +1,180 @@
+/* Medical management system table styles */
+:root {
+	--table-text: #203447;
+	--table-muted: #687b8b;
+	--table-border: #e2eaf0;
+	--table-header-bg: #f3f8fa;
+	--table-accent: #087f8c;
+	--table-surface: #fff;
+}
+
+.table-container {
+	width: 100%;
+	overflow: hidden;
+	color: var(--table-text);
+	background: var(--table-surface);
+	border: 1px solid var(--table-border);
+	border-radius: 12px;
+	box-shadow: 0 8px 24px rgb(23 55 76 / 7%);
+}
+
+.table-scroll {
+	width: 100%;
+	overflow-x: auto;
+	-webkit-overflow-scrolling: touch;
+}
+
+.medical-table {
+	width: 100%;
+	min-width: 720px;
+	border-collapse: collapse;
+	text-align: left;
+	font-size: 0.9rem;
+}
+
+.medical-table th,
+.medical-table td {
+	padding: 0.9rem 1rem;
+	border-bottom: 1px solid var(--table-border);
+	vertical-align: middle;
+}
+
+.medical-table thead th {
+	color: var(--table-muted);
+	background: var(--table-header-bg);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+
+.medical-table tbody tr {
+	transition: background-color 150ms ease;
+}
+
+.medical-table tbody tr:hover {
+	background: #f8fbfc;
+}
+
+.medical-table tbody tr:last-child td {
+	border-bottom: 0;
+}
+
+.patient-name {
+	display: block;
+	font-weight: 600;
+}
+
+.patient-detail {
+	display: block;
+	margin-top: 0.2rem;
+	color: var(--table-muted);
+	font-size: 0.8rem;
+}
+
+.status-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.3rem 0.65rem;
+	border-radius: 999px;
+	font-size: 0.78rem;
+	font-weight: 650;
+	white-space: nowrap;
+}
+
+.status-badge--active,
+.status-badge--confirmed {
+	color: #16764b;
+	background: #e8f6ee;
+}
+
+.status-badge--pending {
+	color: #93620a;
+	background: #fff5dc;
+}
+
+.status-badge--cancelled,
+.status-badge--inactive {
+	color: #a33b43;
+	background: #fff0f0;
+}
+
+.table-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	white-space: nowrap;
+}
+
+.table-action {
+	padding: 0.4rem 0.6rem;
+	color: var(--table-accent);
+	background: transparent;
+	border: 1px solid transparent;
+	border-radius: 6px;
+	font: inherit;
+	font-size: 0.82rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.table-action:hover {
+	background: #e5f5f5;
+}
+
+.table-action:focus-visible,
+.medical-table a:focus-visible,
+.medical-table button:focus-visible {
+	outline: 3px solid rgb(8 127 140 / 25%);
+	outline-offset: 2px;
+}
+
+.table-pagination {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.85rem 1.25rem;
+	color: var(--table-muted);
+	border-top: 1px solid var(--table-border);
+	font-size: 0.85rem;
+}
+
+.table-pagination button {
+	padding: 0.45rem 0.75rem;
+	color: var(--table-text);
+	background: var(--table-surface);
+	border: 1px solid var(--table-border);
+	border-radius: 7px;
+	font: inherit;
+	cursor: pointer;
+}
+
+.table-pagination button:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+	.table-container {
+		border-radius: 9px;
+	}
+
+	.medical-table th,
+	.medical-table td {
+		padding: 0.75rem;
+	}
+
+	.table-pagination {
+		align-items: stretch;
+		flex-direction: column;
+		padding: 0.9rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.medical-table tbody tr {
+		transition: none;
+	}
+}
