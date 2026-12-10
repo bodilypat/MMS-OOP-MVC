@@ -1,11 +1,13 @@
 <?php
+/**
+ * OOP-MVC Medical Management System
+ * Laboratory test listing API Endpoint
+ * GET /Backend/api/laboratory/list.php
+ * Accepts an authenticated session or an Authorization Bearer token matching
+ * LABORATORY_API_TOKEN when that environment variable is configured.
+ */
 declare(strict_types=1);
 
-/**
- * GET /api/laboratory/list.php
- * Lists laboratory tests. Expected columns: id, patient_id, test_name,
- * result, status, ordered_at, created_at in `laboratory_tests`.
- */
 header('Content-Type: application/json; charset=utf-8');
 
 function respond(int $status, array $body): never
@@ -15,23 +17,42 @@ function respond(int $status, array $body): never
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
     header('Allow: GET');
     respond(405, ['error' => 'Method not allowed']);
 }
 
-// The application should initialize this session during sign-in.
+$configuredToken = getenv('LABORATORY_API_TOKEN');
+$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+if (stripos($authorization, 'Bearer ') === 0) {
+    $bearerToken = trim(substr($authorization, 7));
+    $tokenMatches = is_string($configuredToken)
+        && $configuredToken !== ''
+        && hash_equals($configuredToken, $bearerToken);
+} else {
+    $tokenMatches = false;
+}
+
 session_start();
-if (empty($_SESSION['user_id'])) {
+if (empty($_SESSION['user_id']) && !$tokenMatches) {
     respond(401, ['error' => 'Authentication required']);
 }
 
-$page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
-$limit = filter_input(INPUT_GET, 'limit', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 25;
+$pageValue = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$limitValue = filter_input(INPUT_GET, 'limit', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$page = $pageValue !== false ? (int) $pageValue : 1;
+$limit = $limitValue !== false ? (int) $limitValue : 25;
 $limit = min($limit, 100);
 $offset = ($page - 1) * $limit;
 $search = trim((string) ($_GET['search'] ?? ''));
 $status = trim((string) ($_GET['status'] ?? ''));
+
+if (strlen($search) > 100) {
+    respond(400, ['error' => 'Search term is too long']);
+}
+if (strlen($status) > 50) {
+    respond(400, ['error' => 'Status is too long']);
+}
 
 try {
     $host = getenv('DB_HOST') ?: '127.0.0.1';
