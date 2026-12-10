@@ -1,3 +1,9 @@
+<!-- 
+  OOP-MVC Medical Management System
+  Backend/api/prescriptions/create.php
+  Handles API requests to create a new prescription for the authenticated user.
+-->
+
 <?php
 
 header('Content-Type: application/json; charset=utf-8');
@@ -10,6 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 require_once __DIR__ . '/../../config/database.php';
+
+/** @var PDO $pdo Database connection provided by the database configuration. */
 
 $input = json_decode(file_get_contents('php://input'), true);
 if (!is_array($input)) {
