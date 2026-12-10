@@ -1,3 +1,9 @@
+<!-- 
+  OOP-MVC Medical Management System
+  Backend/api/doctors/delete.php
+  This file handles the API Endpoint request to delete a doctor by ID.
+-->
+
 <?php
 declare(strict_types=1);
 
@@ -16,6 +22,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'DELETE') {
 }
 
 $input = json_decode(file_get_contents('php://input') ?: '', true);
+if (!is_array($input)) {
+	respond(400, ['error' => 'A valid JSON request body is required']);
+}
+
 $id = filter_var($input['id'] ?? null, FILTER_VALIDATE_INT);
 if ($id === false || $id === null || $id < 1) {
 	respond(400, ['error' => 'A valid doctor id is required']);
@@ -41,14 +51,21 @@ try {
 		]
 	);
 
-	$statement = $pdo->prepare('DELETE FROM doctors WHERE id = :id');
+	$statement = $pdo->prepare(
+		'UPDATE doctors SET archived_at = CURRENT_TIMESTAMP WHERE id = :id AND archived_at IS NULL'
+	);
 	$statement->execute(['id' => $id]);
 
 	if ($statement->rowCount() === 0) {
-		respond(404, ['error' => 'Doctor not found']);
+		$check = $pdo->prepare('SELECT 1 FROM doctors WHERE id = :id');
+		$check->execute(['id' => $id]);
+
+		if (!$check->fetchColumn()) {
+			respond(404, ['error' => 'Doctor not found']);
+		}
 	}
 
-	respond(200, ['message' => 'Doctor deleted successfully']);
+	respond(200, ['message' => 'Doctor archived successfully']);
 } catch (Throwable $exception) {
 	error_log($exception->getMessage());
 	respond(500, ['error' => 'Unable to delete doctor']);

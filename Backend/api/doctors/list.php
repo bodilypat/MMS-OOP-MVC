@@ -1,3 +1,8 @@
+<!-- 
+ OOP-MVC Medical Management System
+  This file handles the API Endpoint request to list doctors.
+-->
+
 <?php
 declare(strict_types=1);
 
@@ -21,11 +26,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
 	respond(405, ['error' => 'Method not allowed']);
 }
 
+$rawSearch = $_GET['search'] ?? '';
+if (!is_string($rawSearch)) {
+	respond(400, ['error' => 'Search must be a string']);
+}
 $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT);
 $limit = filter_var($_GET['limit'] ?? 20, FILTER_VALIDATE_INT);
-$search = trim((string) ($_GET['search'] ?? ''));
+$search = trim($rawSearch);
 if ($page === false || $page < 1 || $limit === false || $limit < 1 || $limit > 100) {
 	respond(400, ['error' => 'Invalid pagination parameters']);
+}
+if ($page - 1 > intdiv(PHP_INT_MAX, $limit)) {
+	respond(400, ['error' => 'Page is too large']);
 }
 if (strlen($search) > 100) {
 	respond(400, ['error' => 'Search must be 100 characters or fewer']);
@@ -46,8 +58,10 @@ try {
 	$where = '';
 	$params = [];
 	if ($search !== '') {
-		$where = ' WHERE name LIKE :name OR specialty LIKE :specialty';
-		$params = [':name' => '%' . $search . '%', ':specialty' => '%' . $search . '%'];
+		// Escape LIKE metacharacters so search text is matched literally.
+		$pattern = '%' . strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+		$where = " WHERE name LIKE :name ESCAPE '!' OR specialty LIKE :specialty ESCAPE '!'";
+		$params = [':name' => $pattern, ':specialty' => $pattern];
 	}
 
 	$count = $pdo->prepare('SELECT COUNT(*) FROM doctors' . $where);
@@ -56,7 +70,7 @@ try {
 
 	$query = $pdo->prepare(
 		'SELECT id, name, specialty, qualification FROM doctors' . $where .
-		' ORDER BY name ASC LIMIT :limit OFFSET :offset'
+		' ORDER BY name ASC, id ASC LIMIT :limit OFFSET :offset'
 	);
 	foreach ($params as $key => $value) {
 		$query->bindValue($key, $value, PDO::PARAM_STR);

@@ -1,7 +1,15 @@
+<!-- 
+  create.php
+  This file handles the API request to create a new doctor.
+-->
+  
 <?php
+// OOP-MVC Medical Management System
+// Handles doctor registration.
 declare(strict_types=1);
 
 header('Content-Type: application/json; charset=utf-8');
+header('X-Content-Type-Options: nosniff');
 
 function respond(int $status, array $body): never
 {
@@ -15,16 +23,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	respond(405, ['error' => 'Method not allowed']);
 }
 
-$input = json_decode(file_get_contents('php://input') ?: '', true);
-if (!is_array($input)) {
+$rawInput = file_get_contents('php://input') ?: '';
+try {
+	$input = json_decode($rawInput, true, 512, JSON_THROW_ON_ERROR);
+} catch (JsonException $exception) {
 	respond(400, ['error' => 'Request body must be valid JSON']);
+}
+
+if (!is_array($input)) {
+	respond(400, ['error' => 'Request body must be a valid JSON object']);
 }
 
 $name = trim((string) ($input['name'] ?? ''));
 $email = strtolower(trim((string) ($input['email'] ?? '')));
 $phone = trim((string) ($input['phone'] ?? ''));
 $specialization = trim((string) ($input['specialization'] ?? ''));
-$licenseNumber = trim((string) ($input['license_number'] ?? ''));
+$licenseNumber = strtoupper(trim((string) ($input['license_number'] ?? '')));
 $password = (string) ($input['password'] ?? '');
 
 $errors = [];
@@ -52,8 +66,9 @@ if ($errors !== []) {
 
 try {
 	$dsn = sprintf(
-		'mysql:host=%s;dbname=%s;charset=utf8mb4',
+		'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
 		getenv('DB_HOST') ?: '127.0.0.1',
+		getenv('DB_PORT') ?: '3306',
 		getenv('DB_NAME') ?: 'medical_management'
 	);
 	$pdo = new PDO($dsn, getenv('DB_USER') ?: '', getenv('DB_PASSWORD') ?: '', [
@@ -61,6 +76,26 @@ try {
 		PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 		PDO::ATTR_EMULATE_PREPARES => false,
 	]);
+
+	// Check duplicates before insertion to provide field-specific feedback.
+	$duplicate = $pdo->prepare('SELECT email, license_number FROM doctors WHERE email = :email OR license_number = :license LIMIT 1');
+	$duplicate->execute([':email' => $email, ':license' => $licenseNumber]);
+	$existing = $duplicate->fetch();
+	if ($existing) {
+		$fields = [];
+		if (strtolower((string) $existing['email']) === $email) {
+			$fields['email'] = 'Email is already registered';
+		}
+		if (strtoupper((string) $existing['license_number']) === $licenseNumber) {
+			$fields['license_number'] = 'License number is already registered';
+		}
+		respond(409, ['error' => 'Doctor already exists', 'fields' => $fields ?: null]);
+	}
+
+	$passwordHash = password_hash($password, PASSWORD_DEFAULT);
+	if (!is_string($passwordHash) || $passwordHash === '') {
+		throw new RuntimeException('Unable to hash password');
+	}
 
 	$stmt = $pdo->prepare(
 		'INSERT INTO doctors (name, email, phone, specialization, license_number, password_hash) '
@@ -72,10 +107,10 @@ try {
 		':phone' => $phone,
 		':specialization' => $specialization,
 		':license_number' => $licenseNumber,
-		':password_hash' => password_hash($password, PASSWORD_DEFAULT),
+		':password_hash' => $passwordHash,
 	]);
 
-	respond(201, ['message' => 'Doctor created', 'doctor' => [
+	respond(201, ['message' => 'Doctor created successfully', 'doctor' => [
 		'id' => (int) $pdo->lastInsertId(),
 		'name' => $name,
 		'email' => $email,
@@ -84,9 +119,12 @@ try {
 		'license_number' => $licenseNumber,
 	]]);
 } catch (PDOException $exception) {
-	if ($exception->getCode() === '23000') {
+	if ($exception->errorInfo[0] === '23000' || $exception->getCode() === '23000') {
 		respond(409, ['error' => 'Email or license number already exists']);
 	}
-	error_log('Doctor creation failed: ' . $exception->getMessage());
-	respond(500, ['error' => 'Unable to create doctor']);
+	error_log('Doctor registration failed: ' . $exception->getMessage());
+	respond(500, ['error' => 'Unable to register doctor']);
+} catch (Throwable $exception) {
+	error_log('Doctor registration failed: ' . $exception->getMessage());
+	respond(500, ['error' => 'Unable to register doctor']);
 }

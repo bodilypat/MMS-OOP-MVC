@@ -1,3 +1,10 @@
+<!-- 
+  OOP-MVC Medical Management System
+  Backend/api/doctors/update.php
+  This file handles the API Endpoint request to update doctor information.
+  Supports updating doctor details by ID.
+-->
+
 <?php
 declare(strict_types=1);
 
@@ -28,6 +35,10 @@ if (!is_array($input)) {
     respond(400, ['error' => 'Request body must be valid JSON']);
 }
 
+if (json_last_error() !== JSON_ERROR_NONE) {
+    respond(400, ['error' => 'Request body must be valid JSON']);
+}
+
 $id = filter_var($input['id'] ?? $_GET['id'] ?? null, FILTER_VALIDATE_INT);
 if (!$id || $id < 1) {
     respond(400, ['error' => 'A valid doctor id is required']);
@@ -37,6 +48,9 @@ $allowedFields = ['name', 'specialty', 'email', 'phone', 'address', 'bio'];
 $updates = array_intersect_key($input, array_flip($allowedFields));
 if (!$updates) {
     respond(400, ['error' => 'Provide at least one field to update']);
+}
+if (array_key_exists('id', $input) && filter_var($input['id'], FILTER_VALIDATE_INT) !== $id) {
+    respond(400, ['error' => 'Doctor id cannot be changed']);
 }
 
 foreach ($updates as $field => $value) {
@@ -73,9 +87,13 @@ try {
 
     $columns = array_keys($updates); // Keys are restricted to the allowlist above.
     $setClause = implode(', ', array_map(static fn(string $column): string => "`$column` = :$column", $columns));
-    $exists = $pdo->prepare('SELECT 1 FROM doctors WHERE id = :id');
+
+    // Lock the target record so concurrent updates cannot return stale data.
+    $pdo->beginTransaction();
+    $exists = $pdo->prepare('SELECT id FROM doctors WHERE id = :id FOR UPDATE');
     $exists->execute(['id' => $id]);
     if (!$exists->fetchColumn()) {
+        $pdo->rollBack();
         respond(404, ['error' => 'Doctor not found']);
     }
 
@@ -85,8 +103,13 @@ try {
 
     $statement = $pdo->prepare('SELECT id, name, specialty, email, phone, address, bio FROM doctors WHERE id = :id');
     $statement->execute(['id' => $id]);
-    respond(200, ['doctor' => $statement->fetch(PDO::FETCH_ASSOC)]);
+    $doctor = $statement->fetch(PDO::FETCH_ASSOC);
+    $pdo->commit();
+    respond(200, ['doctor' => $doctor]);
 } catch (Throwable $exception) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log('Doctor update failed: ' . $exception->getMessage());
     respond(500, ['error' => 'Internal server error']);
 }

@@ -1,3 +1,9 @@
+<!-- 
+  get.php
+  This file handles the API request to retrieve doctor information.
+  Supports fetching a single doctor by ID or listing doctors with pagination.
+-->
+  
 <?php
 declare(strict_types=1);
 
