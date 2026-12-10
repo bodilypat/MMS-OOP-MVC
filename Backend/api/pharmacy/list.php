@@ -1,5 +1,10 @@
 <?php
 declare(strict_types=1);
+/**
+ * OOP-MVC Medical Management System
+ * Backend/api/pharmacy/list.php
+ * Handles API requests to list pharmacies.
+ */
 
 /**
  * GET /api/pharmacy/list.php
@@ -19,23 +24,45 @@ function respond(int $status, array $body): never
 	exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+function positiveInteger(string $name, int $default, int $maximum = PHP_INT_MAX): int
+{
+	if (!isset($_GET[$name]) || $_GET[$name] === '') {
+		return $default;
+	}
+
+	$value = $_GET[$name];
+	if (!is_string($value) && !is_int($value)) {
+		respond(400, ['success' => false, 'error' => 'Invalid ' . $name]);
+	}
+
+	if (!preg_match('/^[1-9][0-9]*$/', (string) $value)) {
+		respond(400, ['success' => false, 'error' => 'Invalid ' . $name]);
+	}
+
+	$integer = filter_var($value, FILTER_VALIDATE_INT, [
+		'options' => ['min_range' => 1, 'max_range' => $maximum],
+	]);
+	if ($integer === false) {
+		respond(400, ['success' => false, 'error' => 'Invalid ' . $name]);
+	}
+
+	return $integer;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 	header('Allow: GET');
 	respond(405, ['success' => false, 'error' => 'Method not allowed']);
 }
 
-$page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, [
-	'options' => ['default' => 1, 'min_range' => 1],
-]);
-$limit = filter_input(INPUT_GET, 'limit', FILTER_VALIDATE_INT, [
-	'options' => ['default' => 20, 'min_range' => 1, 'max_range' => 100],
-]);
+$page = positiveInteger('page', 1);
+$limit = positiveInteger('limit', 20, 100);
 
-if ($page === false || $limit === false) {
-	respond(400, ['success' => false, 'error' => 'Invalid page or limit']);
+$searchValue = $_GET['search'] ?? '';
+if (!is_string($searchValue)) {
+	respond(400, ['success' => false, 'error' => 'Invalid search']);
 }
 
-$search = trim((string) ($_GET['search'] ?? ''));
+$search = trim($searchValue);
 if (strlen($search) > 100) {
 	respond(400, ['success' => false, 'error' => 'Search must be 100 characters or fewer']);
 }
@@ -54,11 +81,14 @@ try {
 		PDO::ATTR_EMULATE_PREPARES => false,
 	]);
 
-	$where = "WHERE status = 'active'";
-	$params = [];
+	$where = 'WHERE status = :status';
+	$params = ['status' => 'active'];
 	if ($search !== '') {
-		$where .= ' AND (name LIKE :search OR address LIKE :search OR license_number LIKE :search)';
-		$params['search'] = '%' . addcslashes($search, '%_\\') . '%';
+		$where .= ' AND (name LIKE :search ESCAPE \'!\' OR address LIKE :search ESCAPE \'!\''
+			. ' OR phone LIKE :search ESCAPE \'!\' OR email LIKE :search ESCAPE \'!\''
+			. ' OR license_number LIKE :search ESCAPE \'!\')';
+		$escapedSearch = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+		$params['search'] = '%' . $escapedSearch . '%';
 	}
 
 	$count = $pdo->prepare("SELECT COUNT(*) FROM pharmacies $where");
@@ -85,7 +115,7 @@ try {
 			'page' => $page,
 			'limit' => $limit,
 			'total' => $total,
-			'pages' => (int) ceil($total / $limit),
+			'pages' => $total === 0 ? 0 : (int) ceil($total / $limit),
 		],
 	]);
 } catch (Throwable $error) {
