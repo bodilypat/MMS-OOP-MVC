@@ -9,6 +9,7 @@ declare(strict_types=1);
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 
 function respond(int $status, array $body): void
 {
@@ -17,7 +18,25 @@ function respond(int $status, array $body): void
 	exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+function positiveInt(string $name, int $default, int $maximum = PHP_INT_MAX): ?int
+{
+	if (!array_key_exists($name, $_GET)) {
+		return $default;
+	}
+
+	$value = trim((string)$_GET[$name]);
+	if (!preg_match('/^[1-9][0-9]*$/', $value)) {
+		return null;
+	}
+
+	$number = filter_var($value, FILTER_VALIDATE_INT, [
+		'options' => ['min_range' => 1, 'max_range' => $maximum],
+	]);
+
+	return $number === false ? null : $number;
+}
+
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 	header('Allow: GET');
 	respond(405, ['success' => false, 'error' => 'Method not allowed']);
 }
@@ -26,19 +45,27 @@ if (empty($_SESSION['user_id'])) {
 	respond(401, ['success' => false, 'error' => 'Authentication required']);
 }
 
-$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-if (isset($_GET['id']) && ($id === false || $id < 1)) {
-	respond(400, ['success' => false, 'error' => 'Invalid inventory id']);
+$id = null;
+if (array_key_exists('id', $_GET)) {
+	$id = positiveInt('id', 0);
+	if ($id === null) {
+		respond(400, ['success' => false, 'error' => 'Invalid inventory id']);
+	}
 }
 
-$page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT);
-$limit = filter_input(INPUT_GET, 'limit', FILTER_VALIDATE_INT);
-$page = ($page !== false && $page !== null && $page > 0) ? $page : 1;
-$limit = ($limit !== false && $limit !== null && $limit > 0) ? min($limit, 100) : 25;
+$page = positiveInt('page', 1);
+if ($page === null) {
+	respond(400, ['success' => false, 'error' => 'Invalid page']);
+}
+
+$limit = positiveInt('limit', 25, 100);
+if ($limit === null) {
+	respond(400, ['success' => false, 'error' => 'Invalid limit']);
+}
 $offset = ($page - 1) * $limit;
 
-$search = trim((string)($_GET['search'] ?? ''));
-$category = trim((string)($_GET['category'] ?? ''));
+$search = substr(trim((string)($_GET['search'] ?? '')), 0, 100);
+$category = substr(trim((string)($_GET['category'] ?? '')), 0, 100);
 $lowStock = isset($_GET['low_stock']) && $_GET['low_stock'] === '1';
 
 try {
@@ -46,6 +73,7 @@ try {
 	$dbName = getenv('DB_NAME') ?: '';
 	$dbUser = getenv('DB_USER') ?: '';
 	$dbPassword = getenv('DB_PASSWORD') ?: '';
+
 	if ($dbName === '' || $dbUser === '') {
 		throw new RuntimeException('Database configuration is missing');
 	}
@@ -63,7 +91,8 @@ try {
 
 	$conditions = [];
 	$params = [];
-	if ($id !== null && $id !== false) {
+
+	if ($id !== null) {
 		$conditions[] = 'id = :id';
 		$params[':id'] = $id;
 	}
@@ -80,6 +109,7 @@ try {
 	}
 
 	$where = $conditions ? ' WHERE ' . implode(' AND ', $conditions) : '';
+
 	$count = $pdo->prepare('SELECT COUNT(*) FROM inventory' . $where);
 	foreach ($params as $key => $value) {
 		$count->bindValue($key, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
@@ -87,7 +117,7 @@ try {
 	$count->execute();
 	$total = (int)$count->fetchColumn();
 
-	if ($id !== null && $id !== false) {
+	if ($id !== null) {
 		$stmt = $pdo->prepare(
 			'SELECT id, name, sku, category, quantity, unit, reorder_level, expiry_date, updated_at '
 			. 'FROM inventory' . $where . ' LIMIT 1'
@@ -97,6 +127,7 @@ try {
 		}
 		$stmt->execute();
 		$item = $stmt->fetch();
+
 		if (!$item) {
 			respond(404, ['success' => false, 'error' => 'Inventory item not found']);
 		}
@@ -114,6 +145,7 @@ try {
 	$stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
 	$stmt->execute();
 
+	$totalPages = $limit > 0 ? (int)ceil($total / $limit) : 0;
 	respond(200, [
 		'success' => true,
 		'data' => $stmt->fetchAll(),
@@ -121,7 +153,7 @@ try {
 			'page' => $page,
 			'limit' => $limit,
 			'total' => $total,
-			'total_pages' => (int)ceil($total / $limit),
+			'total_pages' => $totalPages,
 		],
 	]);
 } catch (Throwable $e) {

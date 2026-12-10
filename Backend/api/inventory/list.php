@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+/**
+ * OOP-MVC Medical Management System
+ * Backend/api/inventory/list.php
+ * Lists inventory items with optional search and category filters.
+ * Requires Authorization: Bearer <INVENTORY_API_TOKEN>.
+ */
+
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
@@ -18,15 +25,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 // Set INVENTORY_API_TOKEN and database credentials in the server environment.
 $expectedToken = getenv('INVENTORY_API_TOKEN');
-$authorization = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
-if (!$expectedToken || !preg_match('/^Bearer\s+(.+)$/i', $authorization, $matches)
+$authorization = $_SERVER['HTTP_AUTHORIZATION']
+	?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+	?? '';
+
+if (!$expectedToken
+	|| !preg_match('/^Bearer\s+(.+)$/i', $authorization, $matches)
 	|| !hash_equals($expectedToken, trim($matches[1]))) {
 	respond(401, ['error' => 'Unauthorized']);
 }
 
-$page = filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 1;
-$perPage = filter_input(INPUT_GET, 'per_page', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 25;
-$perPage = min($perPage, 100);
+$pageValue = filter_var($_GET['page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$perPageValue = filter_var($_GET['per_page'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$page = $pageValue === false ? 1 : (int) $pageValue;
+$perPage = $perPageValue === false ? 25 : min((int) $perPageValue, 100);
 $offset = ($page - 1) * $perPage;
 $search = trim((string) ($_GET['search'] ?? ''));
 $category = trim((string) ($_GET['category'] ?? ''));
@@ -36,6 +48,7 @@ try {
 	$database = getenv('DB_NAME') ?: '';
 	$username = getenv('DB_USER') ?: '';
 	$password = getenv('DB_PASSWORD') ?: '';
+
 	if ($database === '' || $username === '') {
 		throw new RuntimeException('Database configuration is missing');
 	}
@@ -54,8 +67,11 @@ try {
 	$conditions = [];
 	$parameters = [];
 	if ($search !== '') {
-		$conditions[] = '(name LIKE :search OR sku LIKE :search OR batch_number LIKE :search)';
-		$parameters['search'] = '%' . $search . '%';
+		$escapedSearch = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+		$conditions[] = '(name LIKE :search_name ESCAPE "\\\\" OR sku LIKE :search_sku ESCAPE "\\\\" OR batch_number LIKE :search_batch ESCAPE "\\\\")';
+		$parameters['search_name'] = '%' . $escapedSearch . '%';
+		$parameters['search_sku'] = '%' . $escapedSearch . '%';
+		$parameters['search_batch'] = '%' . $escapedSearch . '%';
 	}
 	if ($category !== '') {
 		$conditions[] = 'category = :category';
@@ -70,7 +86,7 @@ try {
 	$list = $pdo->prepare(
 		"SELECT id, name, sku, category, quantity, unit, min_stock_level, batch_number, expiry_date, updated_at
 		 FROM inventory{$where}
-		 ORDER BY name ASC
+		 ORDER BY name ASC, id ASC
 		 LIMIT :limit OFFSET :offset"
 	);
 	foreach ($parameters as $key => $value) {
@@ -86,7 +102,7 @@ try {
 			'page' => $page,
 			'per_page' => $perPage,
 			'total' => $total,
-			'total_pages' => (int) ceil($total / $perPage),
+			'total_pages' => $total === 0 ? 0 : (int) ceil($total / $perPage),
 		],
 	]);
 } catch (Throwable $exception) {

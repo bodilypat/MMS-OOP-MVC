@@ -1,6 +1,10 @@
 <?php
 declare(strict_types=1);
 
+// OOP-MVC Medical Management System
+// Backend/api/inventory/create.php
+// Creates a new inventory item.
+
 header('Content-Type: application/json; charset=utf-8');
 
 function respond(int $status, array $body): never
@@ -10,14 +14,14 @@ function respond(int $status, array $body): never
 	exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 	header('Allow: POST');
 	respond(405, ['error' => 'Method not allowed']);
 }
 
 $rawBody = file_get_contents('php://input');
 $data = json_decode($rawBody ?: '', true);
-if (!is_array($data)) {
+if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
 	respond(400, ['error' => 'Request body must be valid JSON']);
 }
 
@@ -40,13 +44,26 @@ if (strlen($name) > 200 || strlen($sku) > 100 || strlen($category) > 100 || strl
 if ($quantity === false || $quantity < 0 || $reorderLevel === false || $reorderLevel < 0) {
 	respond(422, ['error' => 'quantity and reorder_level must be non-negative integers']);
 }
-if (!is_numeric($unitPrice) || !is_finite((float)$unitPrice) || (float)$unitPrice < 0) {
+if (!is_numeric($unitPrice)) {
+	respond(422, ['error' => 'unit_price must be a non-negative number']);
+}
+$unitPriceValue = (float)$unitPrice;
+if (!is_finite($unitPriceValue) || $unitPriceValue < 0) {
 	respond(422, ['error' => 'unit_price must be a non-negative number']);
 }
 if ($expiryDate !== null) {
-	$date = DateTimeImmutable::createFromFormat('!Y-m-d', (string)$expiryDate);
-	if (!$date || $date->format('Y-m-d') !== $expiryDate) {
+	$expiryDate = trim((string)$expiryDate);
+	$date = DateTimeImmutable::createFromFormat('!Y-m-d', $expiryDate);
+	if ($expiryDate === '' || !$date || $date->format('Y-m-d') !== $expiryDate) {
 		respond(422, ['error' => 'expiry_date must use YYYY-MM-DD format']);
+	}
+} else {
+	$expiryDate = null;
+}
+if ($batchNumber !== null) {
+	$batchNumber = $batchNumber !== '' ? $batchNumber : null;
+	if ($batchNumber !== null && strlen($batchNumber) > 100) {
+		respond(422, ['error' => 'batch_number exceeds the allowed length']);
 	}
 }
 
@@ -73,7 +90,7 @@ try {
 		':quantity' => $quantity,
 		':unit' => $unit,
 		':reorder_level' => $reorderLevel,
-		':unit_price' => number_format((float)$unitPrice, 2, '.', ''),
+		':unit_price' => number_format($unitPriceValue, 2, '.', ''),
 		':expiry_date' => $expiryDate,
 		':batch_number' => $batchNumber,
 	]);
@@ -88,7 +105,7 @@ try {
 			'quantity' => $quantity,
 			'unit' => $unit,
 			'reorder_level' => $reorderLevel,
-			'unit_price' => (float)$unitPrice,
+			'unit_price' => $unitPriceValue,
 			'expiry_date' => $expiryDate,
 			'batch_number' => $batchNumber,
 		],
