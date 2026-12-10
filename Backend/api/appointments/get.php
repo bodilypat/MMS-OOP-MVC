@@ -1,8 +1,19 @@
+<!-- 
+  OOP-MVC Medical Management System
+  Backend/api/appointments/get.php
+  This file handles the API Endpoint request to retrieve one appointment or a filtered list of appointments.
+-->
+  
 <?php
+
+/**
+ * Retrieve one appointment or a filtered list of appointments.
+ */
 
 header('Content-Type: application/json; charset=UTF-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
@@ -11,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     http_response_code(405);
+    header('Allow: GET, OPTIONS');
     echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     exit;
 }
@@ -34,8 +46,16 @@ try {
     );
 
     if (isset($_GET['id']) && $_GET['id'] !== '') {
+        $id = filter_var($_GET['id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($id === false) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Invalid appointment ID']);
+            exit;
+        }
+
         $stmt = $pdo->prepare('SELECT * FROM appointments WHERE id = :id LIMIT 1');
-        $stmt->execute(['id' => (int) $_GET['id']]);
+        $stmt->execute(['id' => $id]);
         $appointment = $stmt->fetch();
 
         if (!$appointment) {
@@ -44,31 +64,33 @@ try {
             exit;
         }
 
-        echo json_encode(['success' => true, 'data' => $appointment]);
+        echo json_encode(['success' => true, 'data' => $appointment], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     $sql = 'SELECT * FROM appointments';
     $params = [];
 
-    if (isset($_GET['status']) && $_GET['status'] !== '') {
+    if (isset($_GET['status']) && trim((string) $_GET['status']) !== '') {
         $sql .= ' WHERE status = :status';
-        $params['status'] = $_GET['status'];
+        $params['status'] = trim((string) $_GET['status']);
     }
 
     $sql .= ' ORDER BY appointment_date DESC, appointment_time DESC';
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
+    $appointments = $stmt->fetchAll();
 
     echo json_encode([
         'success' => true,
-        'data' => $stmt->fetchAll(),
-    ]);
+        'data' => $appointments,
+        'count' => count($appointments),
+    ], JSON_UNESCAPED_UNICODE);
 } catch (Throwable $exception) {
     http_response_code(500);
     echo json_encode([
         'success' => false,
         'message' => 'Unable to retrieve appointments',
-    ]);
+    ], JSON_UNESCAPED_UNICODE);
 }

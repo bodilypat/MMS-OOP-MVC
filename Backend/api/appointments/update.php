@@ -1,6 +1,12 @@
 <?php
 
-header('Content-Type: application/json');
+/*
+ * OOP-MVC Medical Management System
+ * Backend/api/appointments/update.php
+ * Handles API requests to update an existing appointment.
+ */
+
+header('Content-Type: application/json; charset=UTF-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: PUT, PATCH, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
@@ -15,7 +21,7 @@ require_once __DIR__ . '/../../../config/database.php';
 function respond(int $status, array $payload): never
 {
     http_response_code($status);
-    echo json_encode($payload);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -28,13 +34,26 @@ if (!in_array($_SERVER['REQUEST_METHOD'], ['PUT', 'PATCH', 'POST'], true)) {
 }
 
 $rawInput = file_get_contents('php://input');
-$input = json_decode($rawInput, true);
-if (!is_array($input)) {
+$contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+if (stripos($contentType, 'application/json') !== false) {
+    $input = json_decode($rawInput, true);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        respond(400, ['success' => false, 'message' => 'Invalid JSON payload']);
+    }
+} else {
     $input = $_POST;
+    if (!is_array($input) || !$input) {
+        parse_str($rawInput, $input);
+    }
+}
+
+if (!is_array($input)) {
+    respond(400, ['success' => false, 'message' => 'Invalid request payload']);
 }
 
 $id = filter_var($input['id'] ?? $_GET['id'] ?? null, FILTER_VALIDATE_INT);
-if (!$id || $id < 1) {
+if ($id === false || $id === null || $id < 1) {
     respond(400, ['success' => false, 'message' => 'Valid appointment id is required']);
 }
 
@@ -51,17 +70,29 @@ $allowedFields = [
 $updates = [];
 $params = [];
 foreach ($allowedFields as $field) {
-    if (array_key_exists($field, $input)) {
-        $value = $input[$field];
-        if (is_string($value)) {
-            $value = trim($value);
-        }
-        if ($value === '') {
-            $value = null;
-        }
-        $updates[] = '`' . $field . '` = ?';
-        $params[] = $value;
+    if (!array_key_exists($field, $input)) {
+        continue;
     }
+
+    $value = $input[$field];
+    if (is_string($value)) {
+        $value = trim($value);
+    }
+
+    if ($value === '') {
+        $value = null;
+    }
+
+    if (in_array($field, ['patient_id', 'doctor_id'], true) && $value !== null) {
+        $foreignId = filter_var($value, FILTER_VALIDATE_INT);
+        if ($foreignId === false || $foreignId < 1) {
+            respond(400, ['success' => false, 'message' => 'Valid ' . $field . ' is required']);
+        }
+        $value = $foreignId;
+    }
+
+    $updates[] = '`' . $field . '` = ?';
+    $params[] = $value;
 }
 
 if (!$updates) {
@@ -79,7 +110,7 @@ try {
     if ($stmt->rowCount() === 0) {
         $check = $pdo->prepare('SELECT id FROM appointments WHERE id = ? LIMIT 1');
         $check->execute([$id]);
-        if (!$check->fetch()) {
+        if (!$check->fetchColumn()) {
             $pdo->rollBack();
             respond(404, ['success' => false, 'message' => 'Appointment not found']);
         }
