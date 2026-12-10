@@ -4,9 +4,7 @@
  * Backend/api/prescriptions/list.php
  * Handles API requests to list prescriptions for the authenticated user.
  */
-declare(strict_types=1);
 
-<?php
 declare(strict_types=1);
 
 /** GET /api/prescriptions/list.php */
