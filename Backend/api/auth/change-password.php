@@ -1,4 +1,10 @@
-
+<!-- 
+  * OOP-MVC Medical Management System
+  * Staff change-password API endpoint.
+  * File: Backend/api/auth/change-password.php
+  * Method: POST
+  * Required fields: current_password, new_password, confirm_password
+  -->
 <?php
 declare(strict_types=1);
 
@@ -6,34 +12,76 @@ require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/auth_api.php';
 
+if (!function_exists('authVerifyCsrf')) {
+    function authVerifyCsrf(): void
+    {
+        $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+
+        if (!is_string($provided) || $provided === '') {
+            authJson(403, [
+                'success' => false,
+                'message' => 'Invalid CSRF token.',
+            ]);
+        }
+
+        $expected = $_SESSION['csrf_token'] ?? '';
+
+        if (!is_string($expected) || $expected === '' || !hash_equals($expected, $provided)) {
+            authJson(403, [
+                'success' => false,
+                'message' => 'Invalid CSRF token.',
+            ]);
+        }
+    }
+}
+
 authMethod('POST');
 
-if (!function_exists('authRequireUser')) {
-    throw new RuntimeException('Authentication helper authRequireUser is unavailable.');
+if (!function_exists('authRequireUser') || !function_exists('authVerifyCsrf')) {
+    authJson(500, [
+        'success' => false,
+        'message' => 'Authentication service is unavailable.',
+    ]);
 }
-$user = call_user_func('authRequireUser');
+
+$user = authRequireUser();
+$authUserId = filter_var($user['id'] ?? null, FILTER_VALIDATE_INT, [
+    'options' => ['min_range' => 1],
+]);
+
+if ($authUserId === false) {
+    authJson(401, [
+        'success' => false,
+        'message' => 'Authentication required.',
+    ]);
+}
 
 if (!function_exists('authVerifyCsrf')) {
-    throw new RuntimeException('Authentication helper authVerifyCsrf is unavailable.');
+    authJson(500, [
+        'success' => false,
+        'message' => 'Authentication service is unavailable.',
+    ]);
 }
-call_user_func('authVerifyCsrf');
+
+authVerifyCsrf();
 
 $data = authInput();
-
 $current = $data['current_password'] ?? '';
-$new = $data['new_password'] ?? '';
+$newPassword = $data['new_password'] ?? '';
 $confirm = $data['confirm_password'] ?? '';
 
 if (
     !is_string($current) || $current === '' || strlen($current) > 1024 ||
-    !is_string($new) || strlen($new) < 15 || strlen($new) > 1024 ||
-    !is_string($confirm) || !hash_equals($new, $confirm)
+    !is_string($newPassword) || strlen($newPassword) < 15 || strlen($newPassword) > 1024 ||
+    !is_string($confirm) || !hash_equals($newPassword, $confirm)
 ) {
     authJson(422, [
         'success' => false,
         'message' => 'Invalid password details. Use at least 15 characters and ensure both new passwords match.',
     ]);
 }
+
+$pdo = null;
 
 try {
     $pdo = authDb();
@@ -42,25 +90,31 @@ try {
     $stmt = $pdo->prepare(
         'SELECT password_hash FROM users WHERE id = :id FOR UPDATE'
     );
-    $stmt->execute([':id' => (int) $user['id']]);
+    $stmt->execute([':id' => $authUserId]);
     $record = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$record || !password_verify($current, $record['password_hash'])) {
+    if (!$record || !is_string($record['password_hash']) ||
+        !password_verify($current, $record['password_hash'])) {
         $pdo->rollBack();
 
         authJson(422, [
             'success' => false,
-            'message' => 'Current password is incorrect.'
+            'message' => 'Current password is incorrect.',
         ]);
     }
 
-    if (password_verify($new, $record['password_hash'])) {
+    if (password_verify($newPassword, $record['password_hash'])) {
         $pdo->rollBack();
 
         authJson(422, [
             'success' => false,
-            'message' => 'Choose a password different from the current password.'
+            'message' => 'Choose a password different from the current password.',
         ]);
+    }
+
+    $passwordHash = password_hash($newPassword, PASSWORD_DEFAULT);
+    if ($passwordHash === false) {
+        throw new RuntimeException('Password hashing failed.');
     }
 
     $update = $pdo->prepare(
@@ -68,11 +122,14 @@ try {
          SET password_hash = :hash, updated_at = CURRENT_TIMESTAMP
          WHERE id = :id'
     );
-
     $update->execute([
-        ':hash' => password_hash($new, PASSWORD_DEFAULT),
-        ':id' => (int) $user['id']
+        ':hash' => $passwordHash,
+        ':id' => $authUserId,
     ]);
+
+    if ($update->rowCount() !== 1) {
+        throw new RuntimeException('Password update affected an unexpected number of rows.');
+    }
 
     $pdo->commit();
 
@@ -86,11 +143,11 @@ try {
         'success' => true,
         'message' => 'Password changed successfully.',
         'data' => [
-            'csrf_token' => $_SESSION['csrf_token']
-        ]
+            'csrf_token' => $_SESSION['csrf_token'],
+        ],
     ]);
 } catch (PDOException $e) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
@@ -98,10 +155,10 @@ try {
 
     authJson(500, [
         'success' => false,
-        'message' => 'Unable to change password at this time.'
+        'message' => 'Unable to change password at this time.',
     ]);
 } catch (Throwable $e) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
@@ -109,6 +166,6 @@ try {
 
     authJson(500, [
         'success' => false,
-        'message' => 'Unable to change password at this time.'
+        'message' => 'Unable to change password at this time.',
     ]);
 }

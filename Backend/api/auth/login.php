@@ -1,13 +1,23 @@
-
 <?php
+/**
+ * OOP-MVC Medical Management System
+ * Login API endpoint
+ * Method: POST
+ * Required fields: email, password
+ * Returns: JSON with success status, user data, and CSRF token on success
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config/config.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/auth_api.php';
 
-// Provide local fallbacks for environments where helper definitions cannot
-// be resolved by the IDE or where auth_api.php is unavailable.
+header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store, no-cache, must-revalidate');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
+// Local fallbacks keep the endpoint usable if the shared helper is unavailable.
 if (!function_exists('authMethod')) {
     function authMethod(string $method): void
     {
@@ -39,7 +49,7 @@ if (!function_exists('authEmail')) {
     {
         $email = strtolower(trim($email));
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
             authJson(422, [
                 'success' => false,
                 'message' => 'Email or password is invalid.'
@@ -54,8 +64,7 @@ if (!function_exists('authJson')) {
     function authJson(int $status, array $payload): void
     {
         http_response_code($status);
-        header('Content-Type: application/json; charset=utf-8');
-        echo json_encode($payload);
+        echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         exit;
     }
 }
@@ -76,10 +85,25 @@ if (!function_exists('authDb')) {
 if (!function_exists('authStartSession')) {
     function authStartSession(): void
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            if (!session_start()) {
-                throw new RuntimeException('Unable to start session.');
-            }
+        if (session_status() !== PHP_SESSION_NONE) {
+            return;
+        }
+
+        $secure = (
+            (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ||
+            (isset($_SERVER['SERVER_PORT']) && (int) $_SERVER['SERVER_PORT'] === 443)
+        );
+
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => $secure,
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
+
+        if (!session_start()) {
+            throw new RuntimeException('Unable to start session.');
         }
     }
 }
@@ -87,11 +111,11 @@ if (!function_exists('authStartSession')) {
 if (!function_exists('authNewCsrfToken')) {
     function authNewCsrfToken(): string
     {
-        if (empty($_SESSION['csrf_token'])) {
+        if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
             $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
         }
 
-        return (string) $_SESSION['csrf_token'];
+        return $_SESSION['csrf_token'];
     }
 }
 
@@ -101,19 +125,13 @@ $data = authInput();
 $email = authEmail((string) ($data['email'] ?? ''));
 $password = $data['password'] ?? '';
 
-if (!is_string($password) || $password === '' ||
-    strlen($password) > 1024) {
+if (!is_string($password) || $password === '' || strlen($password) > 1024) {
     authJson(422, [
         'success' => false,
         'message' => 'Email or password is invalid.'
     ]);
 }
 
-/*
- * Apply IP- and account-based rate limiting here using a shared
- * store such as Redis or a database table. Do not rely on PHP
- * session-only throttling.
- */
 try {
     $stmt = authDb()->prepare(
         'SELECT id, full_name, email, password_hash, role, status
@@ -125,11 +143,11 @@ try {
     $stmt->execute([':email' => $email]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (
-        !$user ||
-        !password_verify($password, $user['password_hash']) ||
-        $user['status'] !== 'active'
-    ) {
+    $passwordValid = $user
+        ? password_verify($password, (string) $user['password_hash'])
+        : false;
+
+    if (!$user || !$passwordValid || $user['status'] !== 'active') {
         authJson(401, [
             'success' => false,
             'message' => 'Invalid email or password.'
@@ -144,6 +162,7 @@ try {
 
     $_SESSION = [
         'user_id' => (int) $user['id'],
+        'role' => (string) $user['role'],
         'authenticated_at' => time()
     ];
 

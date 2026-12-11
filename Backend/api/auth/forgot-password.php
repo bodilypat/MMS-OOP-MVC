@@ -1,5 +1,18 @@
+<!-- 
+  * OOP-MVC Medical Management System
+  * Staff forgot-password API endpoint.
+  * File: Backend/api/auth/forgot-password.php
+  * Method: POST
+  * Required field: email
+  -->
 
 <?php
+/**
+ * Staff forgot-password API endpoint.
+ *
+ * Method: POST
+ * Required field: email
+ */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../config/config.php';
@@ -16,6 +29,8 @@ $genericResponse = [
     'message' => 'If an eligible account exists, password reset instructions will be sent.'
 ];
 
+$pdo = null;
+
 try {
     $pdo = authDb();
 
@@ -25,7 +40,6 @@ try {
          WHERE email = :email AND status = :status
          LIMIT 1'
     );
-
     $stmt->execute([
         ':email' => $email,
         ':status' => 'active'
@@ -36,7 +50,8 @@ try {
     if ($user) {
         $token = bin2hex(random_bytes(32));
         $tokenHash = hash('sha256', $token);
-        $expires = (new DateTimeImmutable('+30 minutes'))
+        $expires = (new DateTimeImmutable())
+            ->modify('+30 minutes')
             ->format('Y-m-d H:i:s');
 
         $pdo->beginTransaction();
@@ -54,7 +69,6 @@ try {
              VALUES
                 (:user_id, :token_hash, :expires_at, CURRENT_TIMESTAMP)'
         );
-
         $insert->execute([
             ':user_id' => (int) $user['id'],
             ':token_hash' => $tokenHash,
@@ -63,57 +77,51 @@ try {
 
         $pdo->commit();
 
-        /*
-         * REQUIRED INTEGRATION:
-         * Implement sendPasswordResetEmail() in your mail service.
-         * It must send a reset URL over HTTPS containing $token.
-         * Never log or persist the raw token.
-         *
-         * Do not enable this endpoint in production until the mail
-         * service is configured and tested.
-         */
         if (!function_exists('sendPasswordResetEmail')) {
             error_log('Password reset mail service is not configured.');
         } else {
-            $resetUrl = rtrim(
-                (string) (defined('APP_URL') ? APP_URL : ''),
-                '/'
-            ) . '/reset-password.html?token=' . rawurlencode($token);
+            $appUrl = rtrim((string) (defined('APP_URL') ? APP_URL : ''), '/');
 
-            try {
-                sendPasswordResetEmail(
-                    (string) $user['email'],
-                    (string) $user['full_name'],
-                    $resetUrl
-                );
-            } catch (Throwable $mailError) {
-                error_log(
-                    'Password reset email delivery failed: ' .
-                    $mailError->getMessage()
-                );
+            if ($appUrl === '' || !filter_var($appUrl, FILTER_VALIDATE_URL)) {
+                error_log('Password reset mail delivery failed: APP_URL is invalid.');
+            } else {
+                $resetUrl = $appUrl
+                    . '/reset-password.html?token='
+                    . rawurlencode($token);
+
+                try {
+                    sendPasswordResetEmail(
+                        (string) $user['email'],
+                        (string) $user['full_name'],
+                        $resetUrl
+                    );
+                } catch (Throwable $mailError) {
+                    error_log(
+                        'Password reset email delivery failed: '
+                        . $mailError->getMessage()
+                    );
+                }
             }
         }
     }
 
     authJson(200, $genericResponse);
 } catch (PDOException $e) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
     error_log('Forgot-password database error: ' . $e->getMessage());
-
     authJson(500, [
         'success' => false,
         'message' => 'Unable to process the request at this time.'
     ]);
 } catch (Throwable $e) {
-    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+    if ($pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
 
     error_log('Forgot-password error: ' . $e->getMessage());
-
     authJson(500, [
         'success' => false,
         'message' => 'Unable to process the request at this time.'
