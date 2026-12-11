@@ -22,8 +22,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     respond(405, ['error' => 'Method not allowed']);
 }
 
-if (empty($_SESSION['user_id']) || !in_array($_SESSION['role'] ?? '', ['admin', 'manager'], true)) {
+if (empty($_SESSION['user_id'])) {
     respond(401, ['error' => 'Authentication required']);
+}
+if (!in_array($_SESSION['role'] ?? '', ['admin', 'manager'], true)) {
+    respond(403, ['error' => 'You do not have permission to view this report']);
 }
 
 $dateIsValid = static function (string $date): bool {
@@ -31,14 +34,30 @@ $dateIsValid = static function (string $date): bool {
     return $parsed !== false && $parsed->format('Y-m-d') === $date;
 };
 
+$optionalPositiveInt = static function (string $name): ?int {
+    if (!array_key_exists($name, $_GET) || trim((string) $_GET[$name]) === '') {
+        return null;
+    }
+
+    $value = filter_var($_GET[$name], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($value === false) {
+        respond(400, ['error' => 'Invalid numeric filter or pagination value']);
+    }
+
+    return $value;
+};
+
 $from = trim((string) ($_GET['from'] ?? ''));
 $to = trim((string) ($_GET['to'] ?? ''));
 $status = trim((string) ($_GET['status'] ?? ''));
-$doctorId = filter_var($_GET['doctor_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$patientId = filter_var($_GET['patient_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$doctorId = $optionalPositiveInt('doctor_id');
+$patientId = $optionalPositiveInt('patient_id');
 $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $limit = filter_var($_GET['limit'] ?? 50, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 100]]);
 
+if (!is_string($_GET['from'] ?? '') || !is_string($_GET['to'] ?? '') || !is_string($_GET['status'] ?? '')) {
+    respond(400, ['error' => 'Invalid filter value']);
+}
 if (($from !== '' && !$dateIsValid($from)) || ($to !== '' && !$dateIsValid($to))) {
     respond(400, ['error' => 'Dates must be in YYYY-MM-DD format']);
 }
@@ -48,14 +67,20 @@ if ($from !== '' && $to !== '' && $from > $to) {
 if ($status !== '' && !in_array($status, ['scheduled', 'confirmed', 'completed', 'cancelled', 'no_show'], true)) {
     respond(400, ['error' => 'Invalid appointment status']);
 }
-if ($doctorId === false || $patientId === false || $page === false || $limit === false) {
+if ($page === false || $limit === false) {
     respond(400, ['error' => 'Invalid numeric filter or pagination value']);
 }
 
 try {
-    $pdo = new PDO((string) getenv('DB_DSN'), (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'), [
+    $dsn = getenv('DB_DSN');
+    if ($dsn === false || trim($dsn) === '') {
+        throw new RuntimeException('DB_DSN is not configured');
+    }
+
+    $pdo = new PDO($dsn, (string) getenv('DB_USER'), (string) getenv('DB_PASSWORD'), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
     $conditions = [];
@@ -108,7 +133,7 @@ try {
             'page' => $page,
             'limit' => $limit,
             'total' => $total,
-            'pages' => (int) ceil($total / $limit),
+            'pages' => $limit > 0 ? (int) ceil($total / $limit) : 0,
         ],
     ]);
 } catch (Throwable $exception) {
