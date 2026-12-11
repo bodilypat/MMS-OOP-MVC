@@ -54,8 +54,13 @@ final class LaboratoryController
     public function store(int $userId, array $input): array
     {
         $patientId = filter_var($input['patient_id'] ?? null, FILTER_VALIDATE_INT);
-        $testName = trim((string) ($input['test_name'] ?? ''));
-        if (!$patientId || $testName === '' || strlen($testName) > 200) {
+        $rawTestName = $input['test_name'] ?? null;
+        if ($patientId === false || $patientId < 1 || !is_string($rawTestName)) {
+            return $this->respond(422, ['error' => 'Valid patient_id and test_name are required.']);
+        }
+
+        $testName = trim($rawTestName);
+        if ($testName === '' || strlen($testName) > 200) {
             return $this->respond(422, ['error' => 'Valid patient_id and test_name are required.']);
         }
         if (!$this->authorized($userId, $patientId)) {
@@ -78,7 +83,12 @@ final class LaboratoryController
     /** Save a result and complete the order. */
     public function recordResult(int $userId, int $orderId, array $input): array
     {
-        $result = trim((string) ($input['result'] ?? ''));
+        $rawResult = $input['result'] ?? null;
+        if (!is_string($rawResult)) {
+            return $this->respond(422, ['error' => 'A result of up to 10000 characters is required.']);
+        }
+
+        $result = trim($rawResult);
         if ($result === '' || strlen($result) > 10000) {
             return $this->respond(422, ['error' => 'A result of up to 10000 characters is required.']);
         }
@@ -90,13 +100,20 @@ final class LaboratoryController
         if (!$this->authorized($userId, (int) $order['patient_id'])) {
             return $this->respond(403, ['error' => 'Access denied.']);
         }
+        if ($order['status'] !== 'pending') {
+            return $this->respond(409, ['error' => 'This laboratory order has already been completed.']);
+        }
 
         $query = $this->database->prepare(
             "UPDATE laboratory_orders
              SET result = :result, status = 'completed', completed_at = CURRENT_TIMESTAMP
-             WHERE id = :id"
+             WHERE id = :id AND status = 'pending'"
         );
         $query->execute(['result' => $result, 'id' => $orderId]);
+
+        if ($query->rowCount() !== 1) {
+            return $this->respond(409, ['error' => 'This laboratory order is no longer pending.']);
+        }
 
         return $this->respond(200, ['data' => $this->findOrder($orderId)]);
     }

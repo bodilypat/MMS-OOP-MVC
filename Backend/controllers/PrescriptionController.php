@@ -1,7 +1,12 @@
 <?php
+/**
+ * OOP-MVC Medical Management System
+ * controller/PrescriptionController.php
+ * Handles CRUD operations for prescriptions in the medical management system.
+ */
 declare(strict_types=1);
 
-namespace App\Backend\Controllers;
+namespace App\Controllers;
 
 use PDO;
 use PDOException;

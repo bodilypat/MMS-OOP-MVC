@@ -1,3 +1,9 @@
+<!-- 
+  OOP-MVC Medical Management System
+  Doctor controller.
+  File:Backend/controllers/DoctorController.php
+-->
+  
 <?php
 declare(strict_types=1);
 
@@ -23,13 +29,60 @@ final class DoctorController
         $limit = max(1, min($limit ?: 50, 100));
         $offset = filter_input(INPUT_GET, 'offset', FILTER_VALIDATE_INT);
         $offset = max(0, $offset ?: 0);
+        $status = filter_input(INPUT_GET, 'status', FILTER_UNSAFE_RAW);
+        $specialty = trim((string) filter_input(INPUT_GET, 'specialty', FILTER_UNSAFE_RAW));
+
+        if ($status !== null && $status !== '' && !in_array($status, ['active', 'inactive'], true)) {
+            $this->respond(['error' => 'Status must be active or inactive'], 422);
+            return;
+        }
+
+        $conditions = [];
+        $parameters = [];
+        if ($status !== null && $status !== '') {
+            $conditions[] = 'status = :status';
+            $parameters['status'] = $status;
+        }
+        if ($specialty !== '') {
+            $conditions[] = 'specialty = :specialty';
+            $parameters['specialty'] = $specialty;
+        }
+        $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
         $statement = $this->db->prepare(
             'SELECT id, name, specialty, license_number, phone, email, status, created_at, updated_at
-             FROM doctors ORDER BY name ASC LIMIT :limit OFFSET :offset'
+             FROM doctors' . $where . ' ORDER BY name ASC LIMIT :limit OFFSET :offset'
         );
+        foreach ($parameters as $name => $value) {
+            $statement->bindValue(':' . $name, $value, PDO::PARAM_STR);
+        }
         $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
         $statement->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $statement->execute();
+
+        $this->respond(['data' => $statement->fetchAll(PDO::FETCH_ASSOC)]);
+    }
+
+    /** GET /doctors/available — list active doctors, optionally filtered by specialty. */
+    public function available(): void
+    {
+        $limit = filter_input(INPUT_GET, 'limit', FILTER_VALIDATE_INT);
+        $limit = max(1, min($limit ?: 50, 100));
+        $specialty = trim((string) filter_input(INPUT_GET, 'specialty', FILTER_UNSAFE_RAW));
+
+        $sql = 'SELECT id, name, specialty, phone, email
+                FROM doctors WHERE status = :status';
+        if ($specialty !== '') {
+            $sql .= ' AND specialty = :specialty';
+        }
+        $sql .= ' ORDER BY name ASC LIMIT :limit';
+
+        $statement = $this->db->prepare($sql);
+        $statement->bindValue(':status', 'active', PDO::PARAM_STR);
+        if ($specialty !== '') {
+            $statement->bindValue(':specialty', $specialty, PDO::PARAM_STR);
+        }
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
         $statement->execute();
 
         $this->respond(['data' => $statement->fetchAll(PDO::FETCH_ASSOC)]);

@@ -1,3 +1,9 @@
+<!-- 
+  OOP-MVC Medical Management System
+  Patient controller.
+  File:Backend/controllers/PatientController.php
+-->
+
 <?php
 declare(strict_types=1);
 
@@ -39,7 +45,7 @@ final class PatientController
             $stmt->bindValue(':offset', ($page - 1) * $limit, PDO::PARAM_INT);
             $stmt->execute();
             $this->respond(200, ['data' => $stmt->fetchAll(PDO::FETCH_ASSOC), 'page' => $page, 'limit' => $limit]);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             $this->serverError();
         }
     }
@@ -54,7 +60,7 @@ final class PatientController
             $stmt->execute(['id' => $id]);
             $patient = $stmt->fetch(PDO::FETCH_ASSOC);
             $patient ? $this->respond(200, ['data' => $patient]) : $this->respond(404, ['error' => 'Patient not found.']);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             $this->serverError();
         }
     }
@@ -68,7 +74,7 @@ final class PatientController
             $stmt = $this->db->prepare($sql);
             $stmt->execute($data);
             $this->respond(201, ['data' => ['id' => (int) $this->db->lastInsertId()] + $data]);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             $this->serverError();
         }
     }
@@ -91,7 +97,7 @@ final class PatientController
                 $this->respond(404, ['error' => 'Patient not found.']);
             }
             $this->respond(200, ['message' => 'Patient updated successfully.']);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             $this->serverError();
         }
     }
@@ -108,7 +114,7 @@ final class PatientController
                 $this->respond(404, ['error' => 'Patient not found.']);
             }
             $this->respond(200, ['message' => 'Patient deleted successfully.']);
-        } catch (Throwable $e) {
+        } catch (Throwable) {
             $this->serverError();
         }
     }

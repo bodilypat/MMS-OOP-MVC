@@ -1,4 +1,11 @@
+	
 <?php
+/**
+ * OOP-MVC Medical Management System
+ * controller/PharmacyController.php
+ * Handles CRUD operations for medications in the pharmacy.
+ */
+
 declare(strict_types=1);
 
 /**
@@ -154,7 +161,7 @@ final class PharmacyController
 			$update->execute(['quantity' => $quantity, 'id' => $id]);
 			$this->db->commit();
 			$this->respond(['message' => 'Stock dispensed', 'remaining' => (int) $medication['quantity'] - $quantity]);
-		} catch (Throwable $exception) {
+		} catch (Throwable) {
 			if ($this->db->inTransaction()) {
 				$this->db->rollBack();
 			}

@@ -32,15 +32,21 @@ final class ReportController
 	 */
 	public function summary(array $query): array
 	{
-		if (!(($this->authorize)('reports.view'))) {
-			return ['status' => 403, 'error' => 'Forbidden'];
-		}
-
 		try {
+			if (!(($this->authorize)('reports.view'))) {
+				return ['status' => 403, 'error' => 'Forbidden'];
+			}
+
 			$from = $this->parseDate($query['from'] ?? null);
 			$to = $this->parseDate($query['to'] ?? null);
-			if ($from > $to || $from->diff($to)->days > 366) {
-				return ['status' => 422, 'error' => 'Date range must be valid and no longer than 367 days.'];
+
+			if ($from > $to) {
+				return ['status' => 422, 'error' => 'The from date must not be later than the to date.'];
+			}
+
+			$days = (int) $from->diff($to)->days + 1;
+			if ($days > 367) {
+				return ['status' => 422, 'error' => 'Date range must be no longer than 367 days.'];
 			}
 
 			$until = $to->modify('+1 day')->format('Y-m-d');
@@ -48,7 +54,8 @@ final class ReportController
 				'SELECT status, COUNT(*) AS total
 				 FROM appointments
 				 WHERE appointment_date >= :from_date AND appointment_date < :until_date
-				 GROUP BY status'
+				 GROUP BY status
+				 ORDER BY status ASC'
 			);
 			$statement->execute([
 				':from_date' => $from->format('Y-m-d'),
@@ -58,8 +65,10 @@ final class ReportController
 			$byStatus = [];
 			$total = 0;
 			foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
-				$count = (int) $row['total'];
-				$byStatus[(string) $row['status']] = $count;
+				$count = (int) ($row['total'] ?? 0);
+				$status = trim((string) ($row['status'] ?? ''));
+				$status = $status !== '' ? $status : 'unknown';
+				$byStatus[$status] = ($byStatus[$status] ?? 0) + $count;
 				$total += $count;
 			}
 
@@ -71,13 +80,29 @@ final class ReportController
 				':from_date' => $from->format('Y-m-d'),
 				':until_date' => $until,
 			]);
+			$newPatients = (int) $statement->fetchColumn();
+
+			$completed = $this->statusCount($byStatus, ['completed', 'complete', 'done']);
+			$cancelled = $this->statusCount($byStatus, ['cancelled', 'canceled']);
+			$completionRate = $total > 0 ? round(($completed / $total) * 100, 2) : 0.0;
+			$cancellationRate = $total > 0 ? round(($cancelled / $total) * 100, 2) : 0.0;
 
 			return [
 				'status' => 200,
 				'data' => [
 					'period' => ['from' => $from->format('Y-m-d'), 'to' => $to->format('Y-m-d')],
-					'appointments' => ['total' => $total, 'by_status' => $byStatus],
-					'new_patients' => (int) $statement->fetchColumn(),
+					'days' => $days,
+					'appointments' => [
+						'total' => $total,
+						'by_status' => $byStatus,
+						'per_day' => $days > 0 ? round($total / $days, 2) : 0.0,
+					],
+					'new_patients' => $newPatients,
+					'patient_registrations_per_day' => $days > 0 ? round($newPatients / $days, 2) : 0.0,
+					'analytics' => [
+						'completion_rate' => $completionRate,
+						'cancellation_rate' => $cancellationRate,
+					],
 				],
 			];
 		} catch (\InvalidArgumentException $exception) {
@@ -86,6 +111,19 @@ final class ReportController
 			error_log('Report generation failed: ' . $exception->getMessage());
 			return ['status' => 500, 'error' => 'Unable to generate report.'];
 		}
+	}
+
+	/** @param array<string, int> $byStatus @param string[] $statuses */
+	private function statusCount(array $byStatus, array $statuses): int
+	{
+		$total = 0;
+		foreach ($byStatus as $status => $count) {
+			if (in_array(strtolower(trim($status)), $statuses, true)) {
+				$total += $count;
+			}
+		}
+
+		return $total;
 	}
 
 	private function parseDate(mixed $value): DateTimeImmutable

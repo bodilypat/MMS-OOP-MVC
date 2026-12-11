@@ -1,5 +1,10 @@
 <?php
-declare(strict_types=1);
+
+/*
+ * OOP-MVC Medical Management System
+ * MedicalRecordController.php
+ * Handles CRUD operations for medical records in the medical management system.
+ */
 
 namespace App\Controllers;
 
@@ -68,6 +73,52 @@ final class MedicalRecordController
 				: $this->reply(404, ['error' => 'Medical record not found.']);
 		} catch (PDOException) {
 			return $this->reply(500, ['error' => 'Unable to retrieve record.']);
+		}
+	}
+
+	/** Get a patient's complete chronological medical history. */
+	public function history(array $actor, int $patientId, int $limit = 100, int $offset = 0): array
+	{
+		if (!$this->validActor($actor)) {
+			return $this->reply(401, ['error' => 'Authentication required.']);
+		}
+		if ($patientId < 1) {
+			return $this->reply(400, ['error' => 'Invalid patient ID.']);
+		}
+		if ($actor['role'] === 'patient' && (int) $actor['id'] !== $patientId) {
+			return $this->reply(403, ['error' => 'You may only view your own medical history.']);
+		}
+
+		$params = [':patient_id' => $patientId];
+		$scope = 'patient_id = :patient_id';
+		if ($actor['role'] === 'clinician') {
+			$scope .= ' AND clinician_id = :actor_id';
+			$params[':actor_id'] = $actor['id'];
+		}
+
+		try {
+			$stmt = $this->db->prepare(
+				"SELECT id, patient_id, clinician_id, diagnosis, notes, treatment, created_at, updated_at
+				 FROM medical_records WHERE {$scope}
+				 ORDER BY created_at ASC, id ASC LIMIT :limit OFFSET :offset"
+			);
+			foreach ($params as $key => $value) {
+				$stmt->bindValue($key, $value, PDO::PARAM_INT);
+			}
+			$stmt->bindValue(':limit', max(1, min($limit, 500)), PDO::PARAM_INT);
+			$stmt->bindValue(':offset', max(0, $offset), PDO::PARAM_INT);
+			$stmt->execute();
+
+			$countStmt = $this->db->prepare("SELECT COUNT(*) FROM medical_records WHERE {$scope}");
+			$countStmt->execute($params);
+
+			return $this->reply(200, [
+				'data' => $stmt->fetchAll(),
+				'patient_id' => $patientId,
+				'total' => (int) $countStmt->fetchColumn(),
+			]);
+		} catch (PDOException) {
+			return $this->reply(500, ['error' => 'Unable to retrieve medical history.']);
 		}
 	}
 

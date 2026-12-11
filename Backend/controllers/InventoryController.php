@@ -1,5 +1,13 @@
+<!-- 
+  InventoryController.php
+  Handles CRUD operations for inventory items and stock movements in the medical management system.
+ -->
+  
 <?php
 declare(strict_types=1);
+
+// OOP-MVC Medical Management System
+// Handles inventory item CRUD and stock movement operations.
 
 /**
  * Inventory API controller. Expects inventory_items and inventory_movements
@@ -17,14 +25,20 @@ final class InventoryController
         $limit = max(1, min(100, (int) ($query['limit'] ?? 50)));
         $offset = max(0, (int) ($query['offset'] ?? 0));
         $search = trim((string) ($query['search'] ?? ''));
+        $lowStockOnly = filter_var($query['low_stock'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
         $sql = 'SELECT id, name, sku, category, quantity, unit, expiration_date,
                        reorder_level, created_at, updated_at
                 FROM inventory_items WHERE is_active = 1';
         $params = [];
         if ($search !== '') {
-            $sql .= ' AND (name LIKE :search OR sku LIKE :search)';
-            $params['search'] = '%' . $search . '%';
+            // Use distinct placeholders for compatibility with native PDO prepares.
+            $sql .= ' AND (name LIKE :name_search OR sku LIKE :sku_search)';
+            $params['name_search'] = '%' . $search . '%';
+            $params['sku_search'] = '%' . $search . '%';
+        }
+        if ($lowStockOnly) {
+            $sql .= ' AND quantity <= reorder_level';
         }
         $sql .= ' ORDER BY name LIMIT :limit OFFSET :offset';
 
@@ -145,11 +159,12 @@ final class InventoryController
                 return $this->error(404, 'Inventory item not found.');
             }
 
-            $newQuantity = (int) $item['quantity'] + $delta;
-            if ($newQuantity < 0) {
+            $currentQuantity = (int) $item['quantity'];
+            if ($delta < -$currentQuantity || $delta > PHP_INT_MAX - $currentQuantity) {
                 $this->db->rollBack();
-                return $this->error(409, 'Stock cannot be reduced below zero.');
+                return $this->error(409, 'Stock adjustment would produce an invalid quantity.');
             }
+            $newQuantity = $currentQuantity + $delta;
 
             $update = $this->db->prepare(
                 'UPDATE inventory_items SET quantity = :quantity, updated_at = CURRENT_TIMESTAMP WHERE id = :id'
@@ -163,7 +178,7 @@ final class InventoryController
             $this->db->commit();
 
             return $this->show($id);
-        } catch (PDOException $e) {
+        } catch (PDOException) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }

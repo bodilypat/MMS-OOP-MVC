@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace Backend\Controllers;
 
+/*
+ * OOP-MVC Medical Management System
+ * controller/AppointmentController.php
+ * Handles CRUD operations for appointments in the medical management system.
+ */
+
 use PDO;
 use InvalidArgumentException;
 use RuntimeException;
@@ -12,6 +18,12 @@ use RuntimeException;
 final class AppointmentController
 {
 	private const STATUSES = ['scheduled', 'confirmed', 'completed', 'cancelled'];
+	private const STATUS_TRANSITIONS = [
+		'scheduled' => ['confirmed', 'cancelled'],
+		'confirmed' => ['completed', 'cancelled'],
+		'completed' => [],
+		'cancelled' => [],
+	];
 
 	public function __construct(private PDO $db)
 	{
@@ -53,6 +65,7 @@ final class AppointmentController
 		$doctorId = $this->positiveId($data['doctor_id'] ?? null, 'doctor_id');
 		$date = $this->futureDate($data['appointment_date'] ?? null);
 		$reason = $this->reason($data['reason'] ?? null);
+		$this->assertNoSchedulingConflict($patientId, $doctorId, $date);
 
 		$query = $this->db->prepare(
 			'INSERT INTO appointments (patient_id, doctor_id, appointment_date, reason, status, created_at, updated_at)
@@ -73,12 +86,37 @@ final class AppointmentController
 		$this->checkIdentity($userId, $role);
 		$appointment = $this->find($id);
 		$this->authorize($appointment, $userId, $role);
+
+		$supportedFields = ['appointment_date', 'reason', 'status'];
+		$unsupportedFields = array_diff(array_keys($data), $supportedFields);
+		if ($unsupportedFields !== []) {
+			throw new InvalidArgumentException('Unsupported update field(s): ' . implode(', ', $unsupportedFields));
+		}
+		if ($data === []) {
+			throw new InvalidArgumentException('No supported update fields provided.');
+		}
+		if (in_array($appointment['status'], ['completed', 'cancelled'], true)
+			&& (array_key_exists('appointment_date', $data) || array_key_exists('reason', $data))) {
+			throw new RuntimeException('Completed or cancelled appointments cannot be edited.');
+		}
+		if (in_array($appointment['status'], ['completed', 'cancelled'], true)
+			&& array_key_exists('status', $data)) {
+			throw new RuntimeException('Terminal appointment status cannot be changed.');
+		}
+
 		$sets = [];
 		$params = ['id' => $id];
 
 		if (array_key_exists('appointment_date', $data)) {
+			$date = $this->futureDate($data['appointment_date']);
+			$this->assertNoSchedulingConflict(
+				(int) $appointment['patient_id'],
+				(int) $appointment['doctor_id'],
+				$date,
+				$id
+			);
 			$sets[] = 'appointment_date = :appointment_date';
-			$params['appointment_date'] = $this->futureDate($data['appointment_date']);
+			$params['appointment_date'] = $date;
 		}
 		if (array_key_exists('reason', $data)) {
 			$sets[] = 'reason = :reason';
@@ -90,6 +128,9 @@ final class AppointmentController
 			}
 			if (!is_string($data['status']) || !in_array($data['status'], self::STATUSES, true)) {
 				throw new InvalidArgumentException('Invalid appointment status.');
+			}
+			if (!in_array($data['status'], self::STATUS_TRANSITIONS[$appointment['status']] ?? [], true)) {
+				throw new RuntimeException('This appointment status transition is not allowed.');
 			}
 			$sets[] = 'status = :status';
 			$params['status'] = $data['status'];
@@ -113,11 +154,48 @@ final class AppointmentController
 		if ($appointment['status'] === 'completed') {
 			throw new RuntimeException('Completed appointments cannot be cancelled.');
 		}
+		if ($appointment['status'] === 'cancelled') {
+			return $appointment;
+		}
 		$query = $this->db->prepare(
-			'UPDATE appointments SET status = :status, updated_at = CURRENT_TIMESTAMP WHERE id = :id'
+			"UPDATE appointments SET status = :status, updated_at = CURRENT_TIMESTAMP
+			 WHERE id = :id AND status IN ('scheduled', 'confirmed')"
 		);
 		$query->execute(['status' => 'cancelled', 'id' => $id]);
+		if ($query->rowCount() === 0) {
+			$current = $this->find($id);
+			if ($current['status'] === 'completed') {
+				throw new RuntimeException('Completed appointments cannot be cancelled.');
+			}
+			if ($current['status'] === 'cancelled') {
+				return $current;
+			}
+			throw new RuntimeException('Appointment could not be cancelled.');
+		}
 		return $this->find($id);
+	}
+
+	/** Prevent a patient or doctor from having two active appointments at the same time. */
+	private function assertNoSchedulingConflict(int $patientId, int $doctorId, string $date, ?int $excludeId = null): void
+	{
+		$sql = "SELECT id FROM appointments
+			WHERE appointment_date = :appointment_date
+			AND status IN ('scheduled', 'confirmed')
+			AND (doctor_id = :doctor_id OR patient_id = :patient_id)";
+		$params = [
+			'appointment_date' => $date,
+			'doctor_id' => $doctorId,
+			'patient_id' => $patientId,
+		];
+		if ($excludeId !== null) {
+			$sql .= ' AND id <> :exclude_id';
+			$params['exclude_id'] = $excludeId;
+		}
+		$query = $this->db->prepare($sql . ' LIMIT 1');
+		$query->execute($params);
+		if ($query->fetch() !== false) {
+			throw new RuntimeException('The patient or doctor already has an appointment at this time.');
+		}
 	}
 
 	private function find(int $id): array
