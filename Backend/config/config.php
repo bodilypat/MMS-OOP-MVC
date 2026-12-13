@@ -1,17 +1,34 @@
 <?php
 declare(strict_types=1);
 
-define('APP_ENV', getenv('APP_ENV') ?: 'production');
-define('APP_DEBUG', APP_ENV !== 'production');
+/**
+ * OOP MVC Medical Management System
+ * Application configuration settings.
+ */
+
+$environment = strtolower(trim((string) (getenv('APP_ENV') ?: 'production')));
+if (!in_array($environment, ['production', 'development', 'testing'], true)) {
+    $environment = 'production';
+}
+
+define('APP_ENV', $environment);
+define(
+    'APP_DEBUG',
+    in_array(APP_ENV, ['development', 'testing'], true)
+);
 
 define(
     'SESSION_NAME',
-    getenv('SESSION_NAME') ?: 'medical_session'
+    trim((string) (getenv('SESSION_NAME') ?: 'medical_session'))
 );
 
-define(
-    'APP_TIMEZONE',
-    getenv('APP_TIMEZONE') ?: 'UTC'
-);
+$timezone = trim((string) (getenv('APP_TIMEZONE') ?: 'UTC'));
+try {
+    $timezoneObject = new DateTimeZone($timezone);
+    $timezone = $timezoneObject->getName();
+} catch (Exception) {
+    $timezone = 'UTC';
+}
 
+define('APP_TIMEZONE', $timezone);
 date_default_timezone_set(APP_TIMEZONE);
