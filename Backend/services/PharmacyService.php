@@ -32,6 +32,7 @@ final class PharmacyService
 		if ($prescriptionId < 1 || $pharmacyId < 1 || $pharmacistId < 1 || $items === []) {
 			throw new RuntimeException('Valid prescription, pharmacy, pharmacist, and items are required.');
 		}
+		$idempotencyKey = trim($idempotencyKey);
 		if ($idempotencyKey === '' || strlen($idempotencyKey) > 128) {
 			throw new RuntimeException('A valid idempotency key is required.');
 		}
@@ -44,13 +45,25 @@ final class PharmacyService
 		$this->db->beginTransaction();
 		try {
 			$findExisting = $this->db->prepare(
-				'SELECT id, status FROM dispensings WHERE idempotency_key = :key FOR UPDATE'
+				'SELECT d.id, d.prescription_id, d.pharmacy_id, d.pharmacist_id, p.status AS prescription_status
+				 FROM dispensings d
+				 INNER JOIN prescriptions p ON p.id = d.prescription_id
+				 WHERE d.idempotency_key = :key FOR UPDATE'
 			);
 			$findExisting->execute(['key' => $idempotencyKey]);
 			$existing = $findExisting->fetch(PDO::FETCH_ASSOC);
 			if ($existing !== false) {
+				if ((int) $existing['prescription_id'] !== $prescriptionId
+					|| (int) $existing['pharmacy_id'] !== $pharmacyId
+					|| (int) $existing['pharmacist_id'] !== $pharmacistId
+				) {
+					throw new RuntimeException('Idempotency key is already used for a different dispensing request.');
+				}
 				$this->db->commit();
-				return ['dispensing_id' => (int) $existing['id'], 'prescription_status' => (string) $existing['status']];
+				return [
+					'dispensing_id' => (int) $existing['id'],
+					'prescription_status' => (string) $existing['prescription_status'],
+				];
 			}
 
 			$query = $this->db->prepare(

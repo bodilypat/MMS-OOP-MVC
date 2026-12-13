@@ -43,8 +43,12 @@ final class PrescriptionService
 			$errors['refills'] = 'Refills must be a non-negative whole number.';
 		}
 
-		if (isset($data['instructions']) && (!is_string($data['instructions']) || strlen($data['instructions']) > 2000)) {
-			$errors['instructions'] = 'Instructions must be text of 2000 characters or fewer.';
+		if (isset($data['instructions']) && $data['instructions'] !== null) {
+			if (!is_string($data['instructions'])) {
+				$errors['instructions'] = 'Instructions must be text of 2000 characters or fewer.';
+			} elseif (strlen($data['instructions']) > 2000) {
+				$errors['instructions'] = 'Instructions must be text of 2000 characters or fewer.';
+			}
 		}
 
 		if (isset($data['prescribed_at']) && !$this->isValidDate($data['prescribed_at'])) {

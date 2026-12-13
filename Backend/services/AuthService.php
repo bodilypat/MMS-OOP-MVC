@@ -1,3 +1,8 @@
+<!-- 
+	OOP-MVC Medical Management System (MMS)
+	service for handling user login, password verification, and logout.
+	services/AuthService.php
+-->
 <?php
 declare(strict_types=1);
 
@@ -16,7 +21,7 @@ final class AuthService
 	/** Authenticate a user and establish a session. Returns a safe user record or null. */
 	public function login(string $email, string $password): ?array
 	{
-		$email = trim($email);
+		$email = strtolower(trim($email));
 		if ($email === '' || $password === '') {
 			return null;
 		}
@@ -27,8 +32,13 @@ final class AuthService
 		$stmt->execute(['email' => $email]);
 		$user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-		// Use the same response for unknown, inactive, or invalid credentials.
-		if (!$user || !(bool) $user['is_active'] || !password_verify($password, $user['password_hash'])) {
+		// Do not reveal whether an account exists or is inactive.
+		$authenticated = $user
+			&& (bool) $user['is_active']
+			&& is_string($user['password_hash'])
+			&& password_verify($password, $user['password_hash']);
+
+		if (!$authenticated) {
 			return null;
 		}
 
@@ -39,6 +49,7 @@ final class AuthService
 			return null;
 		}
 
+		$_SESSION = [];
 		$_SESSION['user_id'] = (int) $user['id'];
 		$_SESSION['authenticated_at'] = time();
 
@@ -76,7 +87,7 @@ final class AuthService
 		}
 
 		$_SESSION = [];
-		if (ini_get('session.use_cookies')) {
+		if (filter_var(ini_get('session.use_cookies'), FILTER_VALIDATE_BOOLEAN)) {
 			$params = session_get_cookie_params();
 			setcookie(session_name(), '', [
 				'expires' => time() - 42000,

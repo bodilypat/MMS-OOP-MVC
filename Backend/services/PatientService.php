@@ -95,6 +95,19 @@ final class PatientService
         return $this->getById($id);
     }
 
+    /** Reactivate a previously inactive patient. */
+    public function activate(int $id): array
+    {
+        $this->requireId($id);
+        $this->getById($id);
+        $statement = $this->db->prepare(
+            "UPDATE patients SET status = 'active', updated_at = CURRENT_TIMESTAMP WHERE id = :id"
+        );
+        $statement->execute(['id' => $id]);
+
+        return $this->getById($id);
+    }
+
     public function getById(int $id): array
     {
         $this->requireId($id);

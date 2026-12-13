@@ -1,4 +1,12 @@
 <?php
+/**
+ * OOP-MVC Medical Management System (MMS)
+ *
+ * Service for handling doctor registration and management.
+ *
+ * services/DoctorService.php
+ */
+declare(strict_types=1);
 
 namespace App\Services;
 
@@ -6,6 +14,8 @@ use PDO;
 
 class DoctorService
 {
+    private const VALID_STATUSES = ['active', 'inactive'];
+
     public function __construct(private PDO $pdo)
     {
     }
@@ -18,17 +28,19 @@ class DoctorService
                 WHERE 1 = 1';
         $params = [];
 
+        $specialty = $specialty === null ? null : trim($specialty);
         if ($specialty !== null && $specialty !== '') {
             $sql .= ' AND d.specialty = :specialty';
             $params['specialty'] = $specialty;
         }
 
+        $status = $status === null ? null : trim($status);
         if ($status !== null && $status !== '') {
             $sql .= ' AND d.status = :status';
             $params['status'] = $status;
         }
 
-        $sql .= ' ORDER BY u.name';
+        $sql .= ' ORDER BY u.name ASC';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
 
@@ -43,22 +55,32 @@ class DoctorService
                 WHERE d.status = :status';
         $params = ['status' => 'active'];
 
+        $specialty = $specialty === null ? null : trim($specialty);
         if ($specialty !== null && $specialty !== '') {
             $sql .= ' AND d.specialty = :specialty';
             $params['specialty'] = $specialty;
         }
 
-        if ($date !== null && $date !== '') {
-            $dayName = date('l', strtotime($date));
+        if ($date !== null && trim($date) !== '') {
+            $date = trim($date);
+            $parsed = \DateTimeImmutable::createFromFormat('Y-m-d', $date);
+            $errors = \DateTimeImmutable::getLastErrors();
+
+            if (!$parsed || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
+                || $parsed->format('Y-m-d') !== $date) {
+                throw new \InvalidArgumentException('Invalid availability date; expected Y-m-d');
+            }
+
             $sql .= ' AND EXISTS (
                 SELECT 1 FROM doctor_availability da
                 WHERE da.doctor_id = d.id
                   AND da.day_of_week = :day_of_week
+                  AND da.start_time < da.end_time
             )';
-            $params['day_of_week'] = $dayName;
+            $params['day_of_week'] = $parsed->format('l');
         }
 
-        $sql .= ' ORDER BY u.name';
+        $sql .= ' ORDER BY u.name ASC';
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
 
@@ -67,6 +89,10 @@ class DoctorService
 
     public function getDoctor(int $doctorId): ?array
     {
+        if ($doctorId <= 0) {
+            throw new \InvalidArgumentException('doctorId must be a positive integer');
+        }
+
         $stmt = $this->pdo->prepare(
             'SELECT d.*, u.name AS doctor_name, u.email
              FROM doctors d
@@ -90,17 +116,22 @@ class DoctorService
             throw new \InvalidArgumentException('user_id and specialty are required');
         }
 
+        $status = $data['status'] ?? 'active';
+        if (!in_array($status, self::VALID_STATUSES, true)) {
+            throw new \InvalidArgumentException('status must be active or inactive');
+        }
+
         $stmt = $this->pdo->prepare(
             'INSERT INTO doctors
              (user_id, specialty, license_number, phone, status, created_at, updated_at)
              VALUES (:user_id, :specialty, :license_number, :phone, :status, NOW(), NOW())'
         );
         $stmt->execute([
-            'user_id' => $data['user_id'],
-            'specialty' => $data['specialty'],
+            'user_id' => (int) $data['user_id'],
+            'specialty' => trim((string) $data['specialty']),
             'license_number' => $data['license_number'] ?? null,
             'phone' => $data['phone'] ?? null,
-            'status' => $data['status'] ?? 'active',
+            'status' => $status,
         ]);
 
         return (int) $this->pdo->lastInsertId();
@@ -112,10 +143,17 @@ class DoctorService
         $fields = [];
         $params = ['id' => $doctorId];
 
+        if (array_key_exists('status', $data)
+            && !in_array($data['status'], self::VALID_STATUSES, true)) {
+            throw new \InvalidArgumentException('status must be active or inactive');
+        }
+
         foreach ($allowed as $field) {
             if (array_key_exists($field, $data)) {
                 $fields[] = $field . ' = :' . $field;
-                $params[$field] = $data[$field];
+                $params[$field] = $field === 'specialty' && is_string($data[$field])
+                    ? trim($data[$field])
+                    : $data[$field];
             }
         }
 
@@ -138,6 +176,41 @@ class DoctorService
 
     public function setAvailability(int $doctorId, array $availability): bool
     {
+        $validDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+        $validatedSlots = [];
+
+        foreach ($availability as $slot) {
+            if (!is_array($slot)
+                || empty($slot['day_of_week'])
+                || empty($slot['start_time'])
+                || empty($slot['end_time'])) {
+                throw new \InvalidArgumentException('Each availability slot requires day_of_week, start_time, and end_time');
+            }
+
+            $day = trim((string) $slot['day_of_week']);
+            $start = trim((string) $slot['start_time']);
+            $end = trim((string) $slot['end_time']);
+
+            if (!in_array($day, $validDays, true)) {
+                throw new \InvalidArgumentException('Invalid day_of_week');
+            }
+
+            if (!preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $start)
+                || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/', $end)) {
+                throw new \InvalidArgumentException('Availability times must use HH:MM or HH:MM:SS format');
+            }
+
+            if (strcmp($end, $start) <= 0) {
+                throw new \InvalidArgumentException('end_time must be later than start_time');
+            }
+
+            $validatedSlots[] = [
+                'day_of_week' => $day,
+                'start_time' => $start,
+                'end_time' => $end,
+            ];
+        }
+
         $this->pdo->beginTransaction();
 
         try {
@@ -150,15 +223,7 @@ class DoctorService
                  VALUES (:doctor_id, :day_of_week, :start_time, :end_time)'
             );
 
-            foreach ($availability as $slot) {
-                if (empty($slot['day_of_week']) || empty($slot['start_time']) || empty($slot['end_time'])) {
-                    throw new \InvalidArgumentException('Each availability slot requires day_of_week, start_time, and end_time');
-                }
-
-                if ($slot['end_time'] <= $slot['start_time']) {
-                    throw new \InvalidArgumentException('end_time must be later than start_time');
-                }
-
+            foreach ($validatedSlots as $slot) {
                 $insert->execute([
                     'doctor_id' => $doctorId,
                     'day_of_week' => $slot['day_of_week'],
@@ -190,7 +255,7 @@ class DoctorService
              WHERE doctor_id = :doctor_id
              ORDER BY FIELD(day_of_week,
                  "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
-             ), start_time'
+             ), start_time ASC'
         );
         $stmt->execute(['doctor_id' => $doctorId]);
 

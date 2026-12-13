@@ -154,7 +154,9 @@ final class AppointmentService
 	/** MySQL/MariaDB advisory lock serializes concurrent bookings for a provider. */
 	private function withProviderLock(int $providerId, callable $callback): mixed
 	{
-		$name = 'appointment:' . hash('sha256', (string) $providerId);
+		// MySQL limits advisory lock names to 64 characters. The positive
+		// provider ID is unique and keeps this name well below that limit.
+		$name = 'appointment:provider:' . $providerId;
 		$acquire = $this->db->prepare('SELECT GET_LOCK(:name, 10)');
 		$acquire->execute(['name' => $name]);
 		if ((int) $acquire->fetchColumn() !== 1) {

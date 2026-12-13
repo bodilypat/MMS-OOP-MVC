@@ -17,8 +17,12 @@ final class MedicalRecordService
 
 	public function createDraft(int $patientId, int $authorId, string $type, array $content): int
 	{
-		if ($patientId < 1 || $authorId < 1 || trim($type) === '') {
-			throw new RuntimeException('Patient, author, and record type are required.');
+		$this->expectPositiveId($patientId, 'Patient');
+		$this->expectPositiveId($authorId, 'Author');
+
+		$type = trim($type);
+		if ($type === '') {
+			throw new RuntimeException('Record type is required.');
 		}
 
 		return $this->transaction(function () use ($patientId, $authorId, $type, $content): int {
@@ -29,12 +33,16 @@ final class MedicalRecordService
 			$query->execute([
 				'patient_id' => $patientId,
 				'author_id' => $authorId,
-				'record_type' => trim($type),
+				'record_type' => $type,
 				'content' => $this->json($content),
 				'status' => 'draft',
 			]);
 
 			$id = (int) $this->db->lastInsertId();
+			if ($id < 1) {
+				throw new RuntimeException('Unable to create the medical record.');
+			}
+
 			$this->logEvent($id, $authorId, 'created');
 			return $id;
 		});
@@ -42,6 +50,9 @@ final class MedicalRecordService
 
 	public function updateDraft(int $recordId, int $actorId, array $content): void
 	{
+		$this->expectPositiveId($recordId, 'Medical record');
+		$this->expectPositiveId($actorId, 'Actor');
+
 		$this->transaction(function () use ($recordId, $actorId, $content): void {
 			$record = $this->lockRecord($recordId);
 			$this->expectStatus($record, 'draft');
@@ -56,11 +67,16 @@ final class MedicalRecordService
 
 	public function submitForReview(int $recordId, int $actorId): void
 	{
+		$this->expectPositiveId($recordId, 'Medical record');
+		$this->expectPositiveId($actorId, 'Actor');
 		$this->changeStatus($recordId, $actorId, 'draft', 'in_review', 'submitted_for_review');
 	}
 
 	public function sign(int $recordId, int $signerId): void
 	{
+		$this->expectPositiveId($recordId, 'Medical record');
+		$this->expectPositiveId($signerId, 'Signer');
+
 		$this->transaction(function () use ($recordId, $signerId): void {
 			$record = $this->lockRecord($recordId);
 			$this->expectStatus($record, 'in_review');
@@ -76,7 +92,11 @@ final class MedicalRecordService
 
 	public function requestChanges(int $recordId, int $reviewerId, string $reason): void
 	{
-		if (trim($reason) === '') {
+		$this->expectPositiveId($recordId, 'Medical record');
+		$this->expectPositiveId($reviewerId, 'Reviewer');
+
+		$reason = trim($reason);
+		if ($reason === '') {
 			throw new RuntimeException('A reason is required when requesting changes.');
 		}
 
@@ -84,13 +104,16 @@ final class MedicalRecordService
 			$record = $this->lockRecord($recordId);
 			$this->expectStatus($record, 'in_review');
 			$this->setStatus($recordId, 'draft');
-			$this->logEvent($recordId, $reviewerId, 'changes_requested', ['reason' => trim($reason)]);
+			$this->logEvent($recordId, $reviewerId, 'changes_requested', ['reason' => $reason]);
 		});
 	}
 
 	/** Signed records remain immutable; corrections are created as linked drafts. */
 	public function createAmendment(int $recordId, int $authorId, array $content): int
 	{
+		$this->expectPositiveId($recordId, 'Medical record');
+		$this->expectPositiveId($authorId, 'Author');
+
 		return $this->transaction(function () use ($recordId, $authorId, $content): int {
 			$original = $this->lockRecord($recordId);
 			$this->expectStatus($original, 'signed');
@@ -110,6 +133,10 @@ final class MedicalRecordService
 			]);
 
 			$amendmentId = (int) $this->db->lastInsertId();
+			if ($amendmentId < 1) {
+				throw new RuntimeException('Unable to create the amendment.');
+			}
+
 			$this->logEvent($amendmentId, $authorId, 'amendment_created', ['parent_record_id' => $recordId]);
 			return $amendmentId;
 		});
@@ -118,6 +145,9 @@ final class MedicalRecordService
 	/** Authorize patient access before calling this method. */
 	public function find(int $recordId): ?array
 	{
+		$this->expectPositiveId($recordId, 'Medical record');
+
+
 		$query = $this->db->prepare('SELECT * FROM medical_records WHERE id = :id');
 		$query->execute(['id' => $recordId]);
 		$record = $query->fetch(PDO::FETCH_ASSOC);
@@ -127,6 +157,8 @@ final class MedicalRecordService
 	/** Authorize access to the patient before calling this method. */
 	public function listForPatient(int $patientId, int $limit = 50, int $offset = 0): array
 	{
+		$this->expectPositiveId($patientId, 'Patient');
+
 		$query = $this->db->prepare(
 			'SELECT * FROM medical_records WHERE patient_id = :patient_id
 			 ORDER BY created_at DESC, id DESC LIMIT :limit OFFSET :offset'
@@ -151,6 +183,8 @@ final class MedicalRecordService
 
 	private function lockRecord(int $id): array
 	{
+		$this->expectPositiveId($id, 'Medical record');
+
 		$query = $this->db->prepare('SELECT * FROM medical_records WHERE id = :id FOR UPDATE');
 		$query->execute(['id' => $id]);
 		$record = $query->fetch(PDO::FETCH_ASSOC);
@@ -160,9 +194,16 @@ final class MedicalRecordService
 		return $record;
 	}
 
+	private function expectPositiveId(int $id, string $label): void
+	{
+		if ($id < 1) {
+			throw new RuntimeException($label . ' ID must be a positive integer.');
+		}
+	}
+
 	private function expectStatus(array $record, string $expected): void
 	{
-		if ($record['status'] !== $expected) {
+		if (!isset($record['status']) || $record['status'] !== $expected) {
 			throw new RuntimeException('Action is not valid for the current medical record status.');
 		}
 	}
@@ -202,6 +243,10 @@ final class MedicalRecordService
 
 	private function transaction(callable $operation): mixed
 	{
+		if ($this->db->inTransaction()) {
+			throw new RuntimeException('Medical record transactions must not be nested.');
+		}
+
 		$this->db->beginTransaction();
 		try {
 			$result = $operation();
